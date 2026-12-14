@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 0.7.2 — 14 de dezembro de 2026
+
+- guarda o formato selecionado como estado explícito do projeto, além dos dados do formulário;
+- torna a restauração resiliente a rascunhos criados por versões anteriores.
+
 ## 0.7.1 — 14 de dezembro de 2026
 
 - preserva o formato pedagógico escolhido ao reabrir diretamente qualquer etapa;

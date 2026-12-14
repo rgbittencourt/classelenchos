@@ -48,7 +48,7 @@ function values() {
 }
 
 function save() {
-  localStorage.setItem(storageKey, JSON.stringify({ schemaVersion: draftSchemaVersion, step, data: values(), alternatives, instructionOverrides }));
+  localStorage.setItem(storageKey, JSON.stringify({ schemaVersion: draftSchemaVersion, step, selectedFormat, data: values(), alternatives, instructionOverrides }));
   $('#save-label').textContent = 'Rascunho salvo agora';
   window.setTimeout(() => $('#save-label').textContent = 'Rascunho salvo neste dispositivo', 1200);
 }
@@ -67,7 +67,7 @@ function restore() {
     return;
   }
   if (saved.data.selectedFormat === 'quiz') saved.data.selectedFormat = 'retrieval';
-  selectedFormat = saved.data.selectedFormat || '';
+  selectedFormat = saved.selectedFormat || saved.data.selectedFormat || '';
   alternatives = saved.alternatives || alternatives;
   instructionOverrides = saved.instructionOverrides || {};
   formatDetails = saved.data.formatDetails && typeof saved.data.formatDetails === 'object' ? saved.data.formatDetails : {};

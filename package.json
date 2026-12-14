@@ -1,6 +1,6 @@
 {
   "name": "@ecossistema-class/classelenchos",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "private": true,
   "type": "module",
   "description": "Assistente de projeto de atividades avaliativas e não avaliativas do Ecossistema Class.",
