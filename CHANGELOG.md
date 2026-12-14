@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.16.1 — 14 de dezembro de 2026
+
+- documentação reconciliada com os 17 formatos e as exportações já disponíveis;
+- distinção honesta entre integração por arquivo, manifesto e simples encaminhamento contextual;
+- escopo da validação empírica e da revisão humana explicitado no repositório;
+- XML do Moodle preserva múltipla escolha, verdadeiro/falso, resposta curta, associação e resposta aberta;
+- H5P escolhe atividade objetiva ou produção aberta conforme o formato.
+
 ## 0.16.0 — 14 de dezembro de 2026
 
 - exportações Moodle XML e GIFT, H5P e SCORM geradas inteiramente no navegador;
