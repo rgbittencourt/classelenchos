@@ -24,7 +24,7 @@ const formatHours = (hours) => `${Math.floor(hours)}h${String(Math.round((hours 
 function effectiveSourceMaterial(data = Object.fromEntries(new FormData(form))) {
   const topicFrame = [data.topic, data.topics].filter(Boolean).join('\n').trim();
   if (data.sourceMode === 'titles') return topicFrame;
-  if (data.sourceMode === 'moodle') return String(data.moodleMaterial || '').trim();
+  if (data.sourceMode === 'moodle' || data.sourceMode === 'acervo') return String(data.moodleMaterial || '').trim();
   return String(data.sourceMaterial || '').trim();
 }
 
@@ -59,26 +59,58 @@ function renderSourceMode() {
   const mode = form.querySelector('[name="sourceMode"]:checked')?.value || 'material';
   const titleOnly = mode === 'titles';
   const fromMoodle = mode === 'moodle';
-  $('#source-material-block').hidden = titleOnly || fromMoodle;
-  $('#moodle-material-block').hidden = !fromMoodle;
+  const fromAcervo = mode === 'acervo';
+  $('#source-material-block').hidden = titleOnly || fromMoodle || fromAcervo;
+  $('#moodle-material-block').hidden = !(fromMoodle || fromAcervo);
   const badge = $('#source-alignment-badge');
-  badge.textContent = titleOnly ? 'Alinhamento geral' : fromMoodle ? 'Alinhamento ao material do Moodle' : 'Alinhamento ao conteúdo ministrado';
+  badge.textContent = titleOnly ? 'Alinhamento geral' : fromMoodle ? 'Alinhamento ao material do Moodle' : fromAcervo ? 'Alinhamento ao conteúdo do ClassAcervo' : 'Alinhamento ao conteúdo ministrado';
   badge.classList.toggle('limited', titleOnly);
   const messages = {
     titles: '<b>O que isso permite:</b><span>A IA cria questões gerais sobre os títulos informados. O professor deverá conferir conceitos, profundidade e vocabulário, pois o ClassElenchos não conhece o que foi efetivamente ensinado.</span>',
     material: '<b>Melhor alinhamento pedagógico:</b><span>Inclua definições, relações, exemplos, dados e limites trabalhados. A IA será instruída a não ultrapassar essa base.</span>',
-    moodle: '<b>Importação local, não conexão:</b><span>Importe HTML, TXT ou Markdown obtido com seu próprio acesso docente, ou cole o conteúdo. O ClassElenchos não consulta o Moodle.</span>'
+    moodle: '<b>Importação local, não conexão:</b><span>Importe HTML, TXT, Markdown ou JSON obtido com seu próprio acesso docente, ou cole o conteúdo. O ClassElenchos não consulta o Moodle.</span>',
+    acervo: '<b>Ligação com o ClassAcervo:</b><span>No ClassAcervo, selecione um projeto JSON e use “Usar no ClassElenchos”. Também é possível importar um ou vários JSON manualmente.</span>'
   };
   $('#source-guidance').innerHTML = messages[mode];
   const importedNames = String(form.elements.moodleMaterialNames?.value || '').split('\n').map((name) => name.trim()).filter(Boolean);
   $('#moodle-material-list').innerHTML = importedNames.length
     ? `<b>${importedNames.length} ${importedNames.length === 1 ? 'material reunido' : 'materiais reunidos'}</b><ul>${importedNames.map((name) => `<li>${escapeHtml(name)}</li>`).join('')}</ul>`
     : '<span>Nenhum arquivo importado. Você também pode colar o conteúdo diretamente.</span>';
+  $('#external-material-title').textContent = fromAcervo ? 'Trazer conteúdo do ClassAcervo' : 'Trazer materiais obtidos do Moodle';
+  $('#external-material-description').textContent = fromAcervo ? 'Receba o projeto escolhido no ClassAcervo ou importe arquivos JSON. Apenas o texto pedagógico é aproveitado.' : 'Selecione juntos ou acrescente depois quantos materiais forem necessários para cobrir os tópicos da avaliação.';
+  $('#open-classacervo').hidden = !fromAcervo;
+  $('#external-material-note').textContent = fromAcervo ? 'A transferência ocorre diretamente entre as duas abas. Tokens, credenciais, imagens e metadados técnicos não são incorporados.' : 'Este modo não acessa nem consulta o Moodle. Ele apenas lê, neste navegador, materiais que o professor baixou ou copiou.';
   $('#generation-source-summary').textContent = titleOnly
     ? 'A IA usará somente o tema e os tópicos. As questões serão gerais e exigirão conferência cuidadosa do professor.'
     : fromMoodle
       ? 'A IA usará o material trazido do Moodle e entregará as questões como rascunho para revisão docente.'
+      : fromAcervo
+        ? 'A IA usará o conteúdo pedagógico selecionado no ClassAcervo e entregará as questões como rascunho para revisão docente.'
       : 'A IA usará somente o conteúdo ministrado informado, com gabaritos e feedbacks para revisão docente.';
+}
+
+function educationalTextFromJson(value) {
+  const lines = [];
+  const seen = new Set();
+  const blocked = /token|secret|password|credential|authorization|api.?key|base64|image|thumbnail|avatar|url|href/i;
+  function visit(node, key = '', depth = 0) {
+    if (depth > 12 || blocked.test(key)) return;
+    if (typeof node === 'string') {
+      const text = node.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      if (text.length >= 3 && text.length <= 12000 && !/^https?:\/\//i.test(text) && !seen.has(text)) { seen.add(text); lines.push(key ? `${key}: ${text}` : text); }
+      return;
+    }
+    if (Array.isArray(node)) return node.forEach((item) => visit(item, key, depth + 1));
+    if (node && typeof node === 'object') Object.entries(node).forEach(([childKey, child]) => visit(child, childKey, depth + 1));
+  }
+  visit(value);
+  return lines.join('\n');
+}
+
+function materialText(raw, name, type = '') {
+  if (/\.json$/i.test(name) || type === 'application/json') return educationalTextFromJson(JSON.parse(raw));
+  if (/\.html?$/i.test(name) || type === 'text/html') return new DOMParser().parseFromString(raw, 'text/html').body.textContent;
+  return raw;
 }
 
 async function importMoodleMaterials(files) {
@@ -91,8 +123,8 @@ async function importMoodleMaterials(files) {
   for (const file of selected) {
     if (existingNames.includes(file.name)) continue;
     const raw = await file.text();
-    const html = /\.html?$/i.test(file.name) || file.type === 'text/html';
-    const text = html ? new DOMParser().parseFromString(raw, 'text/html').body.textContent : raw;
+    let text;
+    try { text = materialText(raw, file.name, file.type); } catch { throw new Error(`O arquivo “${file.name}” não contém JSON válido.`); }
     const cleaned = String(text || '').replace(/\s+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
     if (cleaned) additions.push({ name: file.name, text: cleaned });
   }
@@ -105,6 +137,22 @@ async function importMoodleMaterials(files) {
   save();
   renderSourceMode();
   toast(`${additions.length} ${additions.length === 1 ? 'material importado' : 'materiais importados'} neste navegador.`);
+}
+
+async function receiveClassAcervoMaterial(payload) {
+  if (!payload || typeof payload.name !== 'string' || !payload.project || typeof payload.project !== 'object') return;
+  const text = educationalTextFromJson(payload.project).trim();
+  if (!text) return toast('O projeto recebido do ClassAcervo não continha texto pedagógico utilizável.');
+  const current = String(form.elements.moodleMaterial.value || '').trim();
+  const combined = [current, `FONTE: ${payload.name}\n${text}`].filter(Boolean).join('\n\n---\n\n');
+  if (combined.length > 30000) return toast('O projeto recebido excede o limite de 30 mil caracteres. Selecione um recorte menor.');
+  form.querySelector('[name="sourceMode"][value="acervo"]').checked = true;
+  form.elements.moodleMaterial.value = combined;
+  const names = String(form.elements.moodleMaterialNames.value || '').split('\n').filter(Boolean);
+  if (!names.includes(payload.name)) names.push(payload.name);
+  form.elements.moodleMaterialNames.value = names.join('\n');
+  renderSourceMode(); save();
+  toast('Conteúdo recebido do ClassAcervo para revisão docente.');
 }
 
 function projectSnapshot() {
@@ -455,7 +503,7 @@ $('#generate-set').addEventListener('click', () => {
     toast(error.message);
     step = 1;
     renderStep();
-    (form.elements.sourceMode.value === 'titles' ? form.elements.topics : form.elements.sourceMode.value === 'moodle' ? form.elements.moodleMaterial : form.elements.sourceMaterial).focus();
+    (form.elements.sourceMode.value === 'titles' ? form.elements.topics : ['moodle', 'acervo'].includes(form.elements.sourceMode.value) ? form.elements.moodleMaterial : form.elements.sourceMaterial).focus();
   }
 });
 $('#generate-ai-set').addEventListener('click', async () => {
@@ -475,7 +523,7 @@ $('#generate-ai-set').addEventListener('click', async () => {
     toast('Conjunto criado como rascunho para revisão docente.');
   } catch (error) {
     status.textContent = error.message;
-    if (/conteúdo-base|tema|tópico|material/i.test(error.message)) { step = 1; renderStep(); (state.sourceMode === 'titles' ? form.elements.topics : state.sourceMode === 'moodle' ? form.elements.moodleMaterial : form.elements.sourceMaterial).focus(); }
+    if (/conteúdo-base|tema|tópico|material/i.test(error.message)) { step = 1; renderStep(); (state.sourceMode === 'titles' ? form.elements.topics : ['moodle', 'acervo'].includes(state.sourceMode) ? form.elements.moodleMaterial : form.elements.sourceMaterial).focus(); }
   } finally {
     button.disabled = false;
   }
@@ -513,6 +561,14 @@ $('#moodle-material-input').addEventListener('change', async (event) => {
   event.target.value = '';
 });
 $('#reset-button').addEventListener('click', () => { localStorage.removeItem(storageKey); location.reload(); });
+
+window.addEventListener('message', (event) => {
+  if (event.origin !== 'https://rgbittencourt.github.io' || event.data?.type !== 'classelenchos:classacervo-material') return;
+  receiveClassAcervoMaterial(event.data.payload);
+});
+if (new URLSearchParams(location.search).get('from') === 'classacervo' && window.opener) {
+  window.opener.postMessage({ type: 'classelenchos:ready' }, 'https://rgbittencourt.github.io');
+}
 
 restore();
 updateObjective();
