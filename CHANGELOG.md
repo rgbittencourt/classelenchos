@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.20.0 — 14 de dezembro de 2026
+
+- campo próprio para tema, tópicos e subtópicos da atividade;
+- escolha explícita entre somente títulos, conteúdo ministrado e material obtido do Moodle;
+- importação local de TXT, Markdown e HTML, sem senha, token ou ação do administrador Moodle;
+- indicação visível do grau de alinhamento possível com o ensino realizado;
+- geração por títulos permitida com alerta pedagógico e revisão docente reforçada.
+
 ## 0.19.0 — 14 de dezembro de 2026
 
 - geração de conjuntos humanizados pela OpenAI, usando exclusivamente o conteúdo-base do professor;
