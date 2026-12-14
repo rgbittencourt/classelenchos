@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 0.3.1 — 14 de dezembro de 2026
+
+- aplicação passa a funcionar também quando `index.html` é aberto diretamente pelo navegador;
+- bundle clássico elimina o bloqueio de módulos JavaScript no protocolo `file://`;
+- fluxo de quatro etapas preservado tanto no acesso local quanto por servidor web.
+- publicação contínua configurada no GitHub Pages para acesso público.
+
 ## 0.3.0 — 14 de dezembro de 2026
 
 - editores pedagógicos específicos para os dez formatos de atividade;

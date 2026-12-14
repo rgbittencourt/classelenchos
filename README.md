@@ -2,6 +2,12 @@
 
 O **ClassElenchos**, do grego *élenchos* (ἔλεγχος), é o assistente de projeto de atividades avaliativas e não avaliativas do Ecossistema Digital de Aprendizagem Class.
 
+## Acesso público
+
+**https://rgbittencourt.github.io/classelenchos/**
+
+O site é publicado automaticamente pelo GitHub Pages a cada atualização da branch `main`. Não depende de instalação nem de servidor local.
+
 Na filosofia, *élenchos* é o método socrático de examinar o que alguém pensa por meio de perguntas, até testar se a ideia se sustenta. A ferramenta traduz esse princípio em um fluxo que conduz o professor do objetivo de aprendizagem à atividade, da atividade à evidência e da evidência à próxima decisão de ensino.
 
 ## Primeira versão funcional
@@ -44,6 +50,12 @@ npm start
 ```
 
 Acesse `http://127.0.0.1:4176`.
+
+O arquivo `index.html` também pode ser aberto diretamente no navegador. O bundle clássico é gerado com:
+
+```bash
+npm run build
+```
 
 ## Testes
 
