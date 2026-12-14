@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 0.2.2 — 14 de dezembro de 2026
+
+- correção da navegação quando existe rascunho antigo ou inválido no navegador;
+- migração do identificador antigo do quiz para o novo catálogo pedagógico;
+- botões das etapas definidos explicitamente como ações de navegação;
+- rascunhos incompatíveis deixam de interromper o carregamento da aplicação.
+
 ## 0.2.1 — 14 de dezembro de 2026
 
 - abertura vinculada explicitamente ao élenchos socrático;

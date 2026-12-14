@@ -4,6 +4,7 @@ const form = document.querySelector('#elenchos-form');
 const screens = [...document.querySelectorAll('.screen')];
 const stepButtons = [...document.querySelectorAll('.steps button')];
 const storageKey = 'classelenchos:draft:v1';
+const draftSchemaVersion = 2;
 let step = 1;
 let alternatives = [
   { text: 'Ana', correct: false, misconception: 'Confunde familiaridade com domínio' },
@@ -26,24 +27,35 @@ function values() {
 }
 
 function save() {
-  localStorage.setItem(storageKey, JSON.stringify({ step, data: values(), alternatives, instructionOverrides }));
+  localStorage.setItem(storageKey, JSON.stringify({ schemaVersion: draftSchemaVersion, step, data: values(), alternatives, instructionOverrides }));
   $('#save-label').textContent = 'Rascunho salvo agora';
   window.setTimeout(() => $('#save-label').textContent = 'Rascunho salvo neste dispositivo', 1200);
 }
 
 function restore() {
-  const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+  } catch {
+    localStorage.removeItem(storageKey);
+    return;
+  }
   if (!saved) return;
+  if (!saved.data || typeof saved.data !== 'object') {
+    localStorage.removeItem(storageKey);
+    return;
+  }
+  if (saved.data.selectedFormat === 'quiz') saved.data.selectedFormat = 'retrieval';
   alternatives = saved.alternatives || alternatives;
   instructionOverrides = saved.instructionOverrides || {};
-  Object.entries(saved.data || {}).forEach(([name, value]) => {
+  Object.entries(saved.data).forEach(([name, value]) => {
     const controls = [...form.querySelectorAll(`[name="${CSS.escape(name)}"]`)];
     controls.forEach((control) => {
       if (control.type === 'radio' || control.type === 'checkbox') control.checked = Array.isArray(value) ? value.includes(control.value) : (control.value === value || value === true);
-      else if (typeof value === 'string') control.value = value;
+      else if (typeof value === 'string' && controls.length) control.value = value;
     });
   });
-  step = Math.min(4, Math.max(1, saved.step || 1));
+  step = Math.min(4, Math.max(1, Number(saved.step) || 1));
 }
 
 function toast(message) {
