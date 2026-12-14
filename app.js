@@ -21,6 +21,13 @@ const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value = '') => String(value).replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[character]);
 const formatHours = (hours) => `${Math.floor(hours)}h${String(Math.round((hours % 1) * 60)).padStart(2, '0')}min`;
 
+function effectiveSourceMaterial(data = Object.fromEntries(new FormData(form))) {
+  const topicFrame = [data.topic, data.topics].filter(Boolean).join('\n').trim();
+  if (data.sourceMode === 'titles') return topicFrame;
+  if (data.sourceMode === 'moodle') return String(data.moodleMaterial || '').trim();
+  return String(data.sourceMaterial || '').trim();
+}
+
 function currentTimeSummary() {
   const formatId = form.querySelector('[name="format"]:checked')?.value || selectedFormat || 'multiple-choice';
   const base = estimateActivityTime(formatId, timeDetails[formatId]);
@@ -32,6 +39,7 @@ function currentTimeSummary() {
 
 function values() {
   const data = Object.fromEntries(new FormData(form));
+  data.effectiveSourceMaterial = effectiveSourceMaterial(data);
   data.barriers = [...form.querySelectorAll('[name="barrier"]:checked')].map((el) => el.value);
   data.graded = form.elements.graded.checked;
   data.alternatives = alternatives;
@@ -45,6 +53,40 @@ function values() {
   data.estimatedTimeLabel = timeSummary.label;
   data.questions = questionItems;
   return { ...data, ...instructionOverrides };
+}
+
+function renderSourceMode() {
+  const mode = form.querySelector('[name="sourceMode"]:checked')?.value || 'material';
+  const titleOnly = mode === 'titles';
+  const fromMoodle = mode === 'moodle';
+  $('#source-material-block').hidden = titleOnly || fromMoodle;
+  $('#moodle-material-block').hidden = !fromMoodle;
+  const badge = $('#source-alignment-badge');
+  badge.textContent = titleOnly ? 'Alinhamento geral' : fromMoodle ? 'Alinhamento ao material do Moodle' : 'Alinhamento ao conteúdo ministrado';
+  badge.classList.toggle('limited', titleOnly);
+  const messages = {
+    titles: '<b>O que isso permite:</b><span>A IA cria questões gerais sobre os títulos informados. O professor deverá conferir conceitos, profundidade e vocabulário, pois o ClassElenchos não conhece o que foi efetivamente ensinado.</span>',
+    material: '<b>Melhor alinhamento pedagógico:</b><span>Inclua definições, relações, exemplos, dados e limites trabalhados. A IA será instruída a não ultrapassar essa base.</span>',
+    moodle: '<b>Sem senha e sem administrador:</b><span>Importe HTML, TXT ou Markdown obtido com seu próprio acesso docente, ou cole o conteúdo. Nada é enviado ao Moodle.</span>'
+  };
+  $('#source-guidance').innerHTML = messages[mode];
+  $('#generation-source-summary').textContent = titleOnly
+    ? 'A IA usará somente o tema e os tópicos. As questões serão gerais e exigirão conferência cuidadosa do professor.'
+    : fromMoodle
+      ? 'A IA usará o material trazido do Moodle e entregará as questões como rascunho para revisão docente.'
+      : 'A IA usará somente o conteúdo ministrado informado, com gabaritos e feedbacks para revisão docente.';
+}
+
+async function importMoodleMaterial(file) {
+  if (!file) return;
+  if (file.size > 2_000_000) throw new Error('O material deve ter no máximo 2 MB. Selecione apenas o trecho necessário para esta atividade.');
+  const raw = await file.text();
+  const html = /\.html?$/i.test(file.name) || file.type === 'text/html';
+  const text = html ? new DOMParser().parseFromString(raw, 'text/html').body.textContent : raw;
+  form.elements.moodleMaterial.value = String(text || '').replace(/\s+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 30000);
+  save();
+  renderSourceMode();
+  toast(`Material “${file.name}” importado neste navegador.`);
 }
 
 function projectSnapshot() {
@@ -238,7 +280,7 @@ function renderFormats() {
   const state = values();
   const formats = rankFormats({ bloom: state.bloom, barriers: state.barriers, purpose: state.purpose, knowledge: state.knowledge, moment: state.moment });
   selectedFormat = state.selectedFormat || formats[0]?.id || 'multiple-choice';
-  $('#context-summary').innerHTML = `<strong>Objetivo:</strong> ${escapeHtml(state.bloom)} · ${escapeHtml(state.purpose)} · ${escapeHtml(state.modality)} ${escapeHtml(state.moment)} · ${escapeHtml(state.duration)} · ${state.graded ? 'com nota' : 'sem nota'}`;
+  $('#context-summary').innerHTML = `<strong>Tema:</strong> ${escapeHtml(state.topic || 'não informado')} · <strong>Objetivo:</strong> ${escapeHtml(state.bloom)} · ${escapeHtml(state.purpose)} · ${escapeHtml(state.modality)} ${escapeHtml(state.moment)} · ${escapeHtml(state.duration)} · ${state.graded ? 'com nota' : 'sem nota'}`;
   $('#format-options').innerHTML = formats.map((format) => `<label class="format-card ${format.warning && format.score < 0 ? 'disabled' : ''}"><input type="radio" name="format" value="${format.id}" ${selectedFormat === format.id ? 'checked' : ''}><span><b>${escapeHtml(format.title)}</b><i class="badge ${format.evidence}">evidência ${format.evidence}</i><p>${escapeHtml(format.description)} <small>(${escapeHtml(format.source)})</small></p>${format.reasons.length ? `<span class="recommendation-reason">Por que aparece aqui: ${escapeHtml(format.reasons.join('; '))}.</span>` : ''}${format.warning ? `<span class="warning">${escapeHtml(format.warning)}</span>` : ''}</span></label>`).join('');
   document.querySelectorAll('[name="format"]').forEach((el) => el.addEventListener('change', () => { selectedFormat = el.value; renderTools(); renderTimeEstimator(); save(); }));
   renderTools();
@@ -368,8 +410,10 @@ form.addEventListener('input', (event) => {
   if (event.target.name === 'duration' && step === 2) renderTimeEstimator();
   if (['graded', 'attempts', 'bankSize', 'randomize', 'spacingPlan'].includes(event.target.name)) renderUseMode();
   if (event.target.name === 'scheduleStart') renderSpacingSchedule();
+  if (['topic', 'topics', 'sourceMaterial', 'moodleMaterial'].includes(event.target.name)) renderSourceMode();
   save();
 });
+form.querySelectorAll('[name="sourceMode"]').forEach((control) => control.addEventListener('change', () => { renderSourceMode(); save(); }));
 form.querySelectorAll('[name="knowledge"]').forEach((control) => control.addEventListener('change', updateObjective));
 form.querySelectorAll('[name="mode"]').forEach((control) => control.addEventListener('change', () => {
   const learning = control.value === 'Aprender';
@@ -393,7 +437,7 @@ $('#generate-set').addEventListener('click', () => {
     toast(error.message);
     step = 1;
     renderStep();
-    form.elements.sourceMaterial.focus();
+    (form.elements.sourceMode.value === 'titles' ? form.elements.topics : form.elements.sourceMode.value === 'moodle' ? form.elements.moodleMaterial : form.elements.sourceMaterial).focus();
   }
 });
 $('#generate-ai-set').addEventListener('click', async () => {
@@ -403,7 +447,7 @@ $('#generate-ai-set').addEventListener('click', async () => {
   button.disabled = true;
   status.textContent = 'A IA está preparando questões, alternativas e feedbacks para sua revisão…';
   try {
-    const response = await fetch(aiEndpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ count: Number($('#question-count').value), optionCount: Number($('#option-count').value), sourceMaterial: state.sourceMaterial, objective: state.objective, bloom: state.bloom, selectedFormat: state.selectedFormat, purpose: state.purpose, misconceptions: state.misconceptions }) });
+    const response = await fetch(aiEndpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ count: Number($('#question-count').value), optionCount: Number($('#option-count').value), sourceMode: state.sourceMode, course: state.course, topic: state.topic, topics: state.topics, sourceMaterial: state.effectiveSourceMaterial, objective: state.objective, bloom: state.bloom, selectedFormat: state.selectedFormat, purpose: state.purpose, misconceptions: state.misconceptions }) });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'Não foi possível gerar as questões.');
     questionItems = result.questions.map((question, index) => ({ id: `ai-item-${Date.now()}-${index + 1}`, title: question.title, stem: question.stem, alternatives: (question.alternatives || []).slice(0, 5), correctFeedback: question.correctFeedback, wrongFeedback: question.wrongFeedback, formatDetails: { [state.selectedFormat]: { trueFeedback: question.trueFeedback || '', falseFeedback: question.falseFeedback || '', expectedEvidence: question.evidence || '', teacherNote: question.teacherNote || '' } }, aiGenerated: true, reviewStatus: 'rascunho' }));
@@ -413,7 +457,7 @@ $('#generate-ai-set').addEventListener('click', async () => {
     toast('Conjunto criado como rascunho para revisão docente.');
   } catch (error) {
     status.textContent = error.message;
-    if (/conteúdo-base/i.test(error.message)) { step = 1; renderStep(); form.elements.sourceMaterial.focus(); }
+    if (/conteúdo-base|tema|tópico|material/i.test(error.message)) { step = 1; renderStep(); (state.sourceMode === 'titles' ? form.elements.topics : state.sourceMode === 'moodle' ? form.elements.moodleMaterial : form.elements.sourceMaterial).focus(); }
   } finally {
     button.disabled = false;
   }
@@ -445,9 +489,16 @@ $('#open-project-input').addEventListener('change', (event) => {
   if (file) openProject(file);
   event.target.value = '';
 });
+$('#moodle-material-button').addEventListener('click', () => $('#moodle-material-input').click());
+$('#moodle-material-input').addEventListener('change', async (event) => {
+  const [file] = event.target.files;
+  try { await importMoodleMaterial(file); } catch (error) { toast(error.message); }
+  event.target.value = '';
+});
 $('#reset-button').addEventListener('click', () => { localStorage.removeItem(storageKey); location.reload(); });
 
 restore();
 updateObjective();
 renderUseMode();
+renderSourceMode();
 renderStep();
