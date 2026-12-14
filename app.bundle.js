@@ -37,6 +37,25 @@ const misconceptionIdea = (text = '') => {
 };
 const bloomByVerb = Object.fromEntries(Object.entries(processCatalog).flatMap(([process, data]) => data.verbs.map((verb) => [verb, process])));
 
+function normalizeProjectSnapshot(snapshot = {}) {
+  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot) || !snapshot.data || typeof snapshot.data !== 'object' || Array.isArray(snapshot.data)) {
+    throw new Error('Este arquivo não contém um projeto válido do ClassElenchos.');
+  }
+  const requestedFormat = snapshot.selectedFormat || snapshot.data.selectedFormat || '';
+  const selectedFormat = requestedFormat === 'quiz' ? 'retrieval' : requestedFormat;
+  if (selectedFormat && !formatCatalog.some((format) => format.id === selectedFormat)) {
+    throw new Error('O formato registrado neste projeto não é reconhecido.');
+  }
+  return {
+    schemaVersion: Number(snapshot.schemaVersion) || 1,
+    step: Math.min(4, Math.max(1, Number(snapshot.step) || 1)),
+    selectedFormat,
+    data: { ...snapshot.data, selectedFormat },
+    alternatives: Array.isArray(snapshot.alternatives) ? snapshot.alternatives : [],
+    instructionOverrides: snapshot.instructionOverrides && typeof snapshot.instructionOverrides === 'object' && !Array.isArray(snapshot.instructionOverrides) ? snapshot.instructionOverrides : {}
+  };
+}
+
 function inferObjective(text = '') {
   const normalized = normalize(text);
   const verb = Object.keys(bloomByVerb).find((candidate) => new RegExp(`\\b${candidate}\\b`, 'i').test(normalized)) || normalized.match(/[a-z]+/)?.[0] || '';
@@ -288,8 +307,12 @@ function values() {
   return { ...data, ...instructionOverrides };
 }
 
+function projectSnapshot() {
+  return { schemaVersion: draftSchemaVersion, step, selectedFormat, data: values(), alternatives, instructionOverrides };
+}
+
 function save() {
-  localStorage.setItem(storageKey, JSON.stringify({ schemaVersion: draftSchemaVersion, step, selectedFormat, data: values(), alternatives, instructionOverrides }));
+  localStorage.setItem(storageKey, JSON.stringify(projectSnapshot()));
   $('#save-label').textContent = 'Rascunho salvo agora';
   window.setTimeout(() => $('#save-label').textContent = 'Rascunho salvo neste dispositivo', 1200);
 }
@@ -303,14 +326,15 @@ function restore() {
     return;
   }
   if (!saved) return;
-  if (!saved.data || typeof saved.data !== 'object') {
+  try {
+    saved = normalizeProjectSnapshot(saved);
+  } catch {
     localStorage.removeItem(storageKey);
     return;
   }
-  if (saved.data.selectedFormat === 'quiz') saved.data.selectedFormat = 'retrieval';
-  selectedFormat = saved.selectedFormat || saved.data.selectedFormat || '';
-  alternatives = saved.alternatives || alternatives;
-  instructionOverrides = saved.instructionOverrides || {};
+  selectedFormat = saved.selectedFormat;
+  alternatives = saved.alternatives.length ? saved.alternatives : alternatives;
+  instructionOverrides = saved.instructionOverrides;
   formatDetails = saved.data.formatDetails && typeof saved.data.formatDetails === 'object' ? saved.data.formatDetails : {};
   timeDetails = saved.data.timeDetails && typeof saved.data.timeDetails === 'object' ? saved.data.timeDetails : {};
   timeComponents = Array.isArray(saved.data.timeComponents) ? saved.data.timeComponents : [];
@@ -322,6 +346,34 @@ function restore() {
     });
   });
   step = Math.min(4, Math.max(1, Number(saved.step) || 1));
+}
+
+function projectFilename() {
+  const title = form.elements.activityTitle.value || form.elements.course.value || 'atividade';
+  const slug = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+  return `classelenchos-${slug || 'atividade'}.json`;
+}
+
+function downloadProject() {
+  save();
+  const blob = new Blob([JSON.stringify(projectSnapshot(), null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = projectFilename();
+  anchor.click();
+  URL.revokeObjectURL(url);
+  toast('Projeto baixado. Guarde o arquivo para continuar em outro dispositivo.');
+}
+
+async function openProject(file) {
+  try {
+    const snapshot = normalizeProjectSnapshot(JSON.parse(await file.text()));
+    localStorage.setItem(storageKey, JSON.stringify(snapshot));
+    location.reload();
+  } catch (error) {
+    toast(error instanceof SyntaxError ? 'Não foi possível ler este arquivo de projeto.' : error.message);
+  }
 }
 
 function toast(message) {
@@ -340,9 +392,9 @@ function renderStep() {
     button.querySelector('b').textContent = current < step ? '✓' : String(current);
   });
   $('#back-button').hidden = step === 1;
-  const labels = ['Próximo: formato', 'Próximo: construir item', 'Próximo: instruções', 'Salvar projeto'];
+  const labels = ['Próximo: formato', 'Próximo: construir item', 'Próximo: instruções', 'Baixar projeto'];
   $('#next-button').textContent = labels[step - 1];
-  $('#step-help').textContent = step === 4 ? 'O projeto permanece salvo neste dispositivo.' : '';
+  $('#step-help').textContent = step === 4 ? 'O rascunho fica neste navegador. Baixe o projeto para levá-lo com você.' : '';
   if (step === 2) renderFormats();
   if (step === 3) { renderFormatEditor(); renderAlternatives(); }
   if (step === 4) renderInstructions(false);
@@ -471,7 +523,7 @@ form.querySelectorAll('[name="knowledge"]').forEach((control) => control.addEven
 form.elements.bloom.addEventListener('change', () => form.elements.bloom.dataset.edited = 'true');
 stepButtons.forEach((button) => button.addEventListener('click', () => { step = Number(button.dataset.step); renderStep(); }));
 $('#back-button').addEventListener('click', () => { step = Math.max(1, step - 1); renderStep(); });
-$('#next-button').addEventListener('click', () => { if (step < 4) { step += 1; renderStep(); } else { save(); toast('Projeto salvo neste dispositivo.'); } });
+$('#next-button').addEventListener('click', () => { if (step < 4) { step += 1; renderStep(); } else downloadProject(); });
 $('#add-alternative').addEventListener('click', () => { if (alternatives.length >= 4) return toast('Use três ou quatro alternativas, conforme a recomendação técnica.'); alternatives.push({ text: '', correct: false, misconception: '' }); renderAlternatives(); });
 $('#generate-draft').addEventListener('click', () => {
   const draft = buildItemDraft(values());
@@ -487,6 +539,12 @@ $('#generate-draft').addEventListener('click', () => {
 $('#fill-instructions').addEventListener('click', () => { renderInstructions(true); save(); toast('Instruções preenchidas com base no projeto.'); });
 $('#copy-button').addEventListener('click', async () => { await navigator.clipboard.writeText(previewPlainText()); toast('Instruções copiadas para colar no Moodle.'); });
 $('#print-button').addEventListener('click', () => window.print());
+$('#open-project-button').addEventListener('click', () => $('#open-project-input').click());
+$('#open-project-input').addEventListener('change', (event) => {
+  const [file] = event.target.files;
+  if (file) openProject(file);
+  event.target.value = '';
+});
 $('#reset-button').addEventListener('click', () => { localStorage.removeItem(storageKey); location.reload(); });
 
 restore();

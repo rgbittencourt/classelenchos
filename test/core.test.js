@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildFeedback, buildItemDraft, humanizeText, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, estimateTimeComponent, parseAvailableMinutes, assessTimeFit } from '../src/core.js';
+import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildFeedback, buildItemDraft, humanizeText, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, estimateTimeComponent, parseAvailableMinutes, assessTimeFit, normalizeProjectSnapshot } from '../src/core.js';
 
 test('infere o nível de Bloom a partir do verbo do objetivo', () => {
   assert.deepEqual(inferObjective('Argumentar com base em evidências'), { verb: 'argumentar', bloom: 'Avaliar' });
@@ -111,6 +111,19 @@ test('leva o tempo calculado para a instrução do estudante', () => {
 test('oferece escolhas humanizadas nos parâmetros categóricos', () => {
   assert.deepEqual(estimateActivityTime('forum').fields.find((field) => field.name === 'repliesRequired').options, [[1, 'Sim'], [0, 'Não']]);
   assert.deepEqual(estimateTimeComponent('groupProject').fields.find((field) => field.name === 'size').options.map((option) => option[1]), ['Pequeno', 'Médio', 'Grande']);
+});
+
+test('normaliza um projeto portátil e migra o identificador antigo do quiz', () => {
+  const project = normalizeProjectSnapshot({ schemaVersion: 1, step: 9, selectedFormat: 'quiz', data: { course: 'História', timeComponents: [{ id: 'academicReading' }] }, alternatives: [{ text: 'A', correct: true }] });
+  assert.equal(project.step, 4);
+  assert.equal(project.selectedFormat, 'retrieval');
+  assert.equal(project.data.selectedFormat, 'retrieval');
+  assert.equal(project.data.timeComponents[0].id, 'academicReading');
+});
+
+test('recusa arquivo que não representa um projeto do ClassElenchos', () => {
+  assert.throws(() => normalizeProjectSnapshot({ selectedFormat: 'forum' }), /projeto válido/);
+  assert.throws(() => normalizeProjectSnapshot({ data: {}, selectedFormat: 'desconhecido' }), /não é reconhecido/);
 });
 
 function pickTime(value) {

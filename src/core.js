@@ -8,6 +8,25 @@ const misconceptionIdea = (text = '') => {
 };
 export const bloomByVerb = Object.fromEntries(Object.entries(processCatalog).flatMap(([process, data]) => data.verbs.map((verb) => [verb, process])));
 
+export function normalizeProjectSnapshot(snapshot = {}) {
+  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot) || !snapshot.data || typeof snapshot.data !== 'object' || Array.isArray(snapshot.data)) {
+    throw new Error('Este arquivo não contém um projeto válido do ClassElenchos.');
+  }
+  const requestedFormat = snapshot.selectedFormat || snapshot.data.selectedFormat || '';
+  const selectedFormat = requestedFormat === 'quiz' ? 'retrieval' : requestedFormat;
+  if (selectedFormat && !formatCatalog.some((format) => format.id === selectedFormat)) {
+    throw new Error('O formato registrado neste projeto não é reconhecido.');
+  }
+  return {
+    schemaVersion: Number(snapshot.schemaVersion) || 1,
+    step: Math.min(4, Math.max(1, Number(snapshot.step) || 1)),
+    selectedFormat,
+    data: { ...snapshot.data, selectedFormat },
+    alternatives: Array.isArray(snapshot.alternatives) ? snapshot.alternatives : [],
+    instructionOverrides: snapshot.instructionOverrides && typeof snapshot.instructionOverrides === 'object' && !Array.isArray(snapshot.instructionOverrides) ? snapshot.instructionOverrides : {}
+  };
+}
+
 export function inferObjective(text = '') {
   const normalized = normalize(text);
   const verb = Object.keys(bloomByVerb).find((candidate) => new RegExp(`\\b${candidate}\\b`, 'i').test(normalized)) || normalized.match(/[a-z]+/)?.[0] || '';

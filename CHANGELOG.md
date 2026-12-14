@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.8.0 — 14 de dezembro de 2026
+
+- exportação do projeto completo em arquivo JSON portátil;
+- reabertura do projeto em outro navegador ou dispositivo;
+- preservação de formato, cálculo de tempo, textos, alternativas e instruções editadas;
+- validação de arquivos antes da importação e migração de projetos antigos;
+- distinção explícita entre o rascunho salvo no navegador e o projeto baixado.
+
 ## 0.7.2 — 14 de dezembro de 2026
 
 - guarda o formato selecionado como estado explícito do projeto, além dos dados do formulário;
