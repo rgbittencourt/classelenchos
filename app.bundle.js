@@ -549,6 +549,7 @@ const screens = [...document.querySelectorAll('.screen')];
 const stepButtons = [...document.querySelectorAll('.steps button')];
 const storageKey = 'classelenchos:draft:v1';
 const draftSchemaVersion = 2;
+const aiEndpoint = 'https://classelenchos-api.rogerio-bittencourt-1a9.workers.dev/api/questions';
 let step = 1;
 let alternatives = [];
 let questionItems = [];
@@ -937,6 +938,28 @@ $('#generate-set').addEventListener('click', () => {
     step = 1;
     renderStep();
     form.elements.sourceMaterial.focus();
+  }
+});
+$('#generate-ai-set').addEventListener('click', async () => {
+  const button = $('#generate-ai-set');
+  const status = $('#ai-generation-status');
+  const state = values();
+  button.disabled = true;
+  status.textContent = 'A IA está preparando questões, alternativas e feedbacks para sua revisão…';
+  try {
+    const response = await fetch(aiEndpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ count: Number($('#question-count').value), optionCount: Number($('#option-count').value), sourceMaterial: state.sourceMaterial, objective: state.objective, bloom: state.bloom, selectedFormat: state.selectedFormat, purpose: state.purpose, misconceptions: state.misconceptions }) });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Não foi possível gerar as questões.');
+    questionItems = result.questions.map((question, index) => ({ id: `ai-item-${Date.now()}-${index + 1}`, title: question.title, stem: question.stem, alternatives: (question.alternatives || []).slice(0, 5), correctFeedback: question.correctFeedback, wrongFeedback: question.wrongFeedback, formatDetails: { [state.selectedFormat]: { trueFeedback: question.trueFeedback || '', falseFeedback: question.falseFeedback || '', expectedEvidence: question.evidence || '', teacherNote: question.teacherNote || '' } }, aiGenerated: true, reviewStatus: 'rascunho' }));
+    currentQuestionIndex = 0;
+    loadQuestion(0, false);
+    status.textContent = `${questionItems.length} questões criadas pela IA. Revise conteúdo, gabaritos, alternativas e feedbacks antes de exportar.`;
+    toast('Conjunto criado como rascunho para revisão docente.');
+  } catch (error) {
+    status.textContent = error.message;
+    if (/conteúdo-base/i.test(error.message)) { step = 1; renderStep(); form.elements.sourceMaterial.focus(); }
+  } finally {
+    button.disabled = false;
   }
 });
 $('#generate-draft').addEventListener('click', () => {
