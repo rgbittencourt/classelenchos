@@ -141,8 +141,10 @@ export function buildItemDraft(state = {}) {
 export function buildQuestionSet(state = {}, requestedCount = 5) {
   const count = Math.min(20, Math.max(1, Number(requestedCount) || 5));
   const objective = sentence(state.objective || 'explicar a ideia central estudada');
-  const source = String(state.sourceMaterial || '').trim();
-  if (source.length < 40) throw new Error('Informe primeiro o conteúdo-base, texto, caso ou conceitos que devem sustentar as questões.');
+  const topicFrame = [state.topic, state.topics].filter(Boolean).join('\n').trim();
+  const source = String(state.effectiveSourceMaterial || (state.sourceMode === 'titles' ? topicFrame : state.sourceMaterial) || '').trim();
+  const minimum = state.sourceMode === 'titles' ? 12 : 40;
+  if (source.length < minimum) throw new Error(state.sourceMode === 'titles' ? 'Informe o tema e ao menos um tópico que as questões deverão abranger.' : 'Informe primeiro o conteúdo-base, texto, caso ou conceitos que devem sustentar as questões.');
   const misconception = misconceptionIdea(state.misconceptions || 'uma interpretação plausível, mas incompleta');
   const lenses = [
     ['Compreensão essencial', `Com base no conteúdo-base, qual ideia é indispensável para ${objective}? Explique com suas palavras e indique o trecho, dado ou princípio que sustenta sua resposta.`],
