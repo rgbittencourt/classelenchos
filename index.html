@@ -6,7 +6,7 @@
   <meta name="description" content="Assistente de projeto de atividades avaliativas e não avaliativas do Ecossistema Class.">
   <title>ClassElenchos · Projetar atividade</title>
   <link rel="icon" href="assets/classelenchos-favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=0.20.1">
+  <link rel="stylesheet" href="styles.css?v=0.20.2">
 </head>
 <body>
   <header class="app-header">
@@ -67,7 +67,7 @@
             <label>Tópicos e subtópicos<textarea name="topics" rows="3" placeholder="Um por linha. Ex.: diferença entre familiaridade e recuperação; efeito do intervalo; feedback após a tentativa.">Familiaridade não é domínio&#10;Prática de recuperação&#10;Retenção após um intervalo</textarea></label>
             <fieldset><legend>Base para elaborar as questões</legend><div class="purpose-cards source-mode-cards"><label><input type="radio" name="sourceMode" value="titles"><span><b>Somente tema e tópicos</b><small>Cria propostas gerais. Não garante correspondência com o que foi efetivamente ensinado.</small></span></label><label><input type="radio" name="sourceMode" value="material" checked><span><b>Conteúdo ministrado</b><small>Usa o texto, a síntese, os dados ou o caso fornecido pelo professor.</small></span></label><label><input type="radio" name="sourceMode" value="moodle"><span><b>Material obtido do Moodle</b><small>Importe ou cole conteúdo acessível ao professor, sem integração administrativa.</small></span></label></div></fieldset>
             <div id="source-material-block"><label>Conteúdo-base das questões<textarea name="sourceMaterial" rows="6" placeholder="Cole o conteúdo efetivamente trabalhado: trecho, síntese, conceitos, dados, exemplos ou caso."></textarea></label></div>
-            <div id="moodle-material-block" hidden><div class="moodle-import"><div><b>Trazer conteúdos do Moodle</b><p>Selecione juntos ou acrescente depois quantos materiais forem necessários para cobrir os tópicos da avaliação. Os arquivos são lidos somente neste navegador.</p></div><button class="button secondary" id="moodle-material-button" type="button">Importar materiais</button><input id="moodle-material-input" type="file" accept=".txt,.md,.html,.htm,text/plain,text/markdown,text/html" multiple hidden></div><textarea name="moodleMaterialNames" hidden></textarea><div id="moodle-material-list" class="moodle-material-list" aria-live="polite"></div><label>Endereço do curso no Moodle <input name="moodleCourseUrl" type="url" placeholder="https://moodle.sua-instituicao.edu.br/course/view.php?id=…"></label><label>Conteúdo reunido dos materiais<textarea name="moodleMaterial" rows="8" placeholder="O conteúdo dos arquivos aparecerá aqui, separado por fonte. Também é possível colar ou complementar o texto diretamente."></textarea></label><p class="source-note">O ClassElenchos não solicita senha nem token do Moodle. Uma conexão automática só será oferecida quando houver autorização institucional compatível.</p></div>
+            <div id="moodle-material-block" hidden><div class="moodle-import"><div><b>Trazer materiais obtidos do Moodle</b><p>Selecione juntos ou acrescente depois quantos materiais forem necessários para cobrir os tópicos da avaliação. Os arquivos são lidos somente neste navegador.</p></div><button class="button secondary" id="moodle-material-button" type="button">Importar materiais</button><input id="moodle-material-input" type="file" accept=".txt,.md,.html,.htm,text/plain,text/markdown,text/html" multiple hidden></div><textarea name="moodleMaterialNames" hidden></textarea><div id="moodle-material-list" class="moodle-material-list" aria-live="polite"></div><label>Conteúdo reunido dos materiais<textarea name="moodleMaterial" rows="8" placeholder="O conteúdo dos arquivos aparecerá aqui, separado por fonte. Também é possível colar ou complementar o texto diretamente."></textarea></label><p class="source-note">Este modo não acessa nem consulta o Moodle. Ele apenas lê, neste navegador, materiais que o professor baixou ou copiou. Uma conexão automática só será apresentada quando realmente estiver disponível.</p></div>
             <div id="source-guidance" class="source-guidance" aria-live="polite"></div>
           </section>
         </article>
@@ -111,10 +111,10 @@
       <span class="class-footer__item"><span class="class-footer__label">Desenvolvido pelo</span> <strong>Prof. Rogério Bittencourt</strong></span>
       <span class="class-footer__item class-footer__lab"><img class="class-footer__inovalab" src="https://rgbittencourt.github.io/classacervo/assets/brand/inovalab-signature.png" alt="Logotipo do INOVALAB"></span>
       <span class="class-footer__separator class-footer__separator--second" aria-hidden="true"></span>
-      <span class="class-footer__item"><span class="class-footer__ecosystem-copy">O <strong>Class<span class="class-name">Elenchos</span></strong> integra o Ecossistema Digital de Aprendizagem <span class="class-name">Class</span> · </span><em>v0.20.1</em> <a href="https://github.com/rgbittencourt/classelenchos" target="_blank" rel="noopener noreferrer" title="github.com/rgbittencourt/classelenchos">GitHub ↗</a></span>
+      <span class="class-footer__item"><span class="class-footer__ecosystem-copy">O <strong>Class<span class="class-name">Elenchos</span></strong> integra o Ecossistema Digital de Aprendizagem <span class="class-name">Class</span> · </span><em>v0.20.2</em> <a href="https://github.com/rgbittencourt/classelenchos" target="_blank" rel="noopener noreferrer" title="github.com/rgbittencourt/classelenchos">GitHub ↗</a></span>
     </div>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.bundle.js?v=0.20.1"></script>
+  <script src="app.bundle.js?v=0.20.2"></script>
 </body>
 </html>
