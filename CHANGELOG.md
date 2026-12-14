@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 0.2.1 — 14 de dezembro de 2026
+
+- abertura vinculada explicitamente ao élenchos socrático;
+- título alterado para “Avaliar é dialogar com o pensamento”;
+- linha de apoio passa a destacar razões, dúvidas e caminhos de aprendizagem por trás de cada resposta.
+
 ## 0.2.0 — 14 de dezembro de 2026
 
 - motor pedagógico baseado em processo cognitivo, conhecimento e evidência;
