@@ -110,6 +110,63 @@ export function getDestinationGuidance(tool = '', moment = 'Assíncrono') {
   return null;
 }
 
+const timeModels = {
+  retrieval: { fields: [['items', 'Número de questões', 10], ['minutesPerItem', 'Minutos por questão', 1]], calculate: ({ items, minutesPerItem }) => { const duration = items * minutesPerItem / 60; return [duration, duration]; }, note: 'Nas planilhas adaptadas, o tempo do teste compõe tanto AIE quanto AAE.' },
+  'multiple-choice': { fields: [['items', 'Número de questões', 10], ['minutesPerItem', 'Minutos por questão', 2]], calculate: ({ items, minutesPerItem }) => { const duration = items * minutesPerItem / 60; return [duration, duration]; }, note: 'Inclui realização orientada e tempo equivalente de aprendizagem.' },
+  'two-tier': { fields: [['items', 'Número de questões', 6], ['minutesPerItem', 'Minutos por questão', 4]], calculate: ({ items, minutesPerItem }) => { const duration = items * minutesPerItem / 60; return [duration, duration]; }, note: 'A justificativa exige mais tempo por item que uma questão objetiva simples.' },
+  'short-answer': { fields: [['items', 'Número de respostas', 6], ['minutesPerItem', 'Minutos por resposta', 5]], calculate: ({ items, minutesPerItem }) => { const duration = items * minutesPerItem / 60; return [duration, duration]; }, note: 'A estimativa usa o tempo efetivo previsto para produzir cada resposta.' },
+  forum: { fields: [['discussions', 'Discussões', 1], ['repliesRequired', 'Exige respostas? 0 não; 1 sim', 1]], calculate: ({ discussions, repliesRequired }) => [discussions * (repliesRequired > 0 ? 1 : .5), discussions], note: 'Sem respostas: 0,5 h EIA + 1 h ELA. Com respostas: 1 h EIA + 1 h ELA.' },
+  case: { fields: [['cases', 'Casos analisados', 1], ['pages', 'Páginas de análise por caso', 1]], calculate: ({ cases, pages }) => [cases, cases * pages * 2], note: 'AIE: 1 h por caso. AAE: 2 h por página de análise.' },
+  discursive: { fields: [['papers', 'Produções', 1], ['pages', 'Páginas por produção', 2]], calculate: ({ papers, pages }) => [papers, papers * pages * 2], note: 'AIE: 1 h por produção. AAE: 2 h por página de escrita formal.' },
+  peer: { fields: [['reviews', 'Revisões realizadas', 2], ['pages', 'Páginas por revisão', 1]], calculate: ({ reviews, pages }) => [reviews * pages, reviews * .5], note: 'EIA: até 1 h por página. ELA: 30 min por revisão.' },
+  reflection: { fields: [['entries', 'Registros reflexivos', 1], ['pages', 'Páginas por registro', 1], ['peerReading', 'Lê colegas? 0 não; 1 sim', 0]], calculate: ({ entries, pages, peerReading }) => [entries * (peerReading > 0 ? 1 : .5), entries * pages * .5], note: 'EIA: 0,5 h em privado ou 1 h com leitura dos colegas. ELA: 0,5 h por página.' },
+  portfolio: { fields: [['posts', 'Entradas no portfólio', 4], ['pages', 'Páginas por entrada', 1]], calculate: ({ posts, pages }) => [posts * pages * .5, posts * .5], note: 'EIA: 0,5 h por página. ELA: 0,5 h por entrada.' }
+};
+
+const roundHours = (value) => Math.round(Math.max(0, value) * 60) / 60;
+export function estimateActivityTime(formatId = 'multiple-choice', inputs = {}) {
+  const model = timeModels[formatId] || timeModels['multiple-choice'];
+  const normalized = Object.fromEntries(model.fields.map(([name, , fallback]) => [name, Number.isFinite(Number(inputs[name])) && Number(inputs[name]) >= 0 ? Number(inputs[name]) : fallback]));
+  const [eia, ela] = model.calculate(normalized).map(roundHours);
+  return { fields: model.fields.map(([name, label, defaultValue]) => ({ name, label, defaultValue })), values: normalized, eia, ela, total: roundHours(eia + ela), note: model.note, source: 'Planilha brasileira adaptada por Rogério Bittencourt, com fundamento no HIA Estimator da Penn State' };
+}
+
+const component = (group, label, fields, calculate, note) => ({ group, label, fields: fields.map(([name, fieldLabel, defaultValue]) => ({ name, label: fieldLabel, defaultValue })), calculate, note });
+export const timeComponentCatalog = {
+  discussion: component('Escrita', 'Discussão ou fórum guiado', [['count', 'Discussões', 1], ['replies', 'Exige respostas? 0/1', 1]], ({ count, replies }) => [count * (replies ? 1 : .5), count], 'Com respostas: 1 h EIA + 1 h ELA por discussão.'),
+  reflectionArticle: component('Escrita', 'Reflexão de artigo', [['count', 'Artigos', 1], ['pages', 'Páginas', 1], ['peerReading', 'Lê colegas? 0/1', 0]], ({ count, pages, peerReading }) => [count * (peerReading ? 1 : .5), .5 * pages * count], 'Reflexão privada ou com leitura de colegas.'),
+  researchPaper: component('Escrita', 'Artigo de pesquisa', [['count', 'Produções', 1], ['pages', 'Páginas', 3]], ({ count, pages }) => [count, 2 * pages * count], '1 h EIA por produção e 2 h ELA por página.'),
+  peerReview: component('Escrita', 'Revisão por pares', [['count', 'Revisões', 1], ['pages', 'Páginas por revisão', 1]], ({ count, pages }) => [pages * count, .5 * count], 'Até 1 h EIA por página e 0,5 h ELA por revisão.'),
+  blog: component('Escrita', 'Entrada de blog', [['count', 'Posts', 1], ['pages', 'Páginas por post', 1]], ({ count, pages }) => [.5 * pages * count, .5 * count], '0,5 h por página e 0,5 h por post.'),
+  journal: component('Escrita', 'Diário de aprendizagem', [['count', 'Inserções', 1], ['pages', 'Páginas', 1]], ({ count, pages }) => [.5 * pages * count, .5 * count], '0,5 h por página e 0,5 h por inserção.'),
+  caseAnalysis: component('Escrita', 'Análise ou estudo de caso', [['count', 'Casos', 1], ['pages', 'Páginas por análise', 1]], ({ count, pages }) => [count, 2 * pages * count], '1 h EIA por caso e 2 h ELA por página.'),
+  popularReading: component('Lendo e assistindo', 'Leitura indicada', [['words', 'Número de palavras (se souber)', 0], ['pages', 'Número de páginas (se souber)', 1]], ({ words, pages }) => [0, (words > 0 && pages > 0 ? words / 273 + pages * 1.5 : words > 0 ? words / 273 : pages * 1.3) / 60], 'A planilha brasileira usa 273 palavras por minuto e acréscimo de 1,5 min por página quando os dois dados são informados; usando apenas páginas, 1,3 min por página.'),
+  academicReading: component('Lendo e assistindo', 'Leitura acadêmica', [['words', 'Número de palavras (se souber)', 0], ['pages', 'Número de páginas (se souber)', 1]], ({ words, pages }) => [0, (words / 173 + pages * 2.4) / 60], 'A planilha brasileira usa 173 palavras por minuto e 2,4 min por página acadêmica informada.'),
+  problemSolving: component('Leitura e assistir', 'Resolução de problemas', [['count', 'Cenários', 1], ['pages', 'Páginas por cenário', 1]], ({ count, pages }) => [count, 2 * pages * count], '1 h EIA por cenário e 2 h ELA por página.'),
+  lectureNotes: component('Leitura e assistir', 'Aula com anotações', [['count', 'Aulas', 1], ['minutes', 'Minutos por aula', 50], ['notePages', 'Páginas de notas', 1]], ({ count, minutes, notePages }) => [count * minutes / 60, .5 * notePages * count], 'Tempo real da aula mais 0,5 h por página de notas.'),
+  instructionalContent: component('Leitura e assistir', 'Conteúdo didático ou slides', [['count', 'Postagens', 1]], ({ count }) => [count, 0], '1 h EIA por postagem de conteúdo mediado.'),
+  videoLesson: component('Leitura e assistir', 'Videoaula', [['minutes', 'Tempo total em minutos', 20]], ({ minutes }) => [minutes / 60, 0], 'O tempo real do vídeo entra como EIA.'),
+  synchronous: component('Comunicação', 'Comunicação síncrona', [['count', 'Encontros', 1], ['hours', 'Horas por encontro', 1]], ({ count, hours }) => [count * hours, count * hours], 'A duração entra igualmente em EIA e ELA.'),
+  groupProject: component('Projetos', 'Projeto em grupo', [['count', 'Projetos', 1], ['weeks', 'Semanas', 1], ['size', 'Porte 1 pequeno; 2 médio; 3 grande', 1]], ({ count, weeks, size }) => [count * weeks * ({ 1: 1, 2: 2, 3: 3 }[size] || 1), count * weeks * ({ 1: 1, 2: 5, 3: 10 }[size] || 1)], 'Coeficientes de porte: EIA 1/2/3 e ELA 1/5/10.'),
+  mediaVideo: component('Projetos', 'Projeto de mídia: vídeo', [['count', 'Vídeos', 1], ['minutes', 'Minutos produzidos', 3]], ({ count, minutes }) => [count, .6 * minutes * count], '1 h EIA por vídeo e 0,6 h ELA por minuto produzido.'),
+  mediaPodcast: component('Projetos', 'Projeto de mídia: podcast', [['count', 'Podcasts', 1], ['minutes', 'Minutos produzidos', 10]], ({ count, minutes }) => [count, .3 * minutes * count], '1 h EIA por podcast e 0,3 h ELA por minuto produzido.'),
+  mediaAlbum: component('Projetos', 'Álbum de mídia', [['uploads', 'Uploads', 1], ['replies', 'Respostas', 1]], ({ uploads, replies }) => [.5 * uploads, uploads + .5 * replies], 'Pesquisa, publicação e respostas a conteúdos.'),
+  visit: component('Projetos', 'Visita ou excursão', [['count', 'Visitas', 1], ['hours', 'Horas por visita', 1]], ({ count, hours }) => [count * hours, count * hours], 'A duração entra igualmente em EIA e ELA.'),
+  laboratory: component('Projetos', 'Laboratório e relatório', [['count', 'Laboratórios', 1], ['hours', 'Horas por laboratório', 1], ['report', 'Há relatório? 0/1', 1]], ({ count, hours, report }) => [0, count * hours + (report ? .5 * count : 0)], 'Duração do laboratório mais 0,5 h por relatório.'),
+  guidedProject: component('Projetos', 'Aprendizagem guiada ou serviço', [['count', 'Projetos', 1], ['weeks', 'Semanas', 1], ['size', 'Porte 1 pequeno; 2 médio; 3 grande', 1]], ({ count, weeks, size }) => [count * weeks * ({ 1: 1, 2: 2, 3: 3 }[size] || 1), count * weeks * ({ 1: 1, 2: 5, 3: 10 }[size] || 1)], 'Coeficientes de porte: EIA 1/2/3 e ELA 1/5/10.'),
+  primarySources: component('Projetos', 'Investigação de fontes primárias', [['count', 'Investigações', 1], ['pages', 'Páginas', 1]], ({ count, pages }) => [count, 2 * pages * count], '1 h EIA por investigação e 2 h ELA por página.'),
+  quiz: component('Avaliação', 'Quiz ou teste on-line', [['count', 'Testes', 1], ['minutes', 'Minutos por teste', 20]], ({ count, minutes }) => [count * minutes / 60, count * minutes / 60], 'O tempo do teste entra igualmente em EIA e ELA.'),
+  onlineAssessment: component('Avaliação', 'Avaliação on-line', [['count', 'Avaliações', 1], ['minutes', 'Minutos por avaliação', 60]], ({ count, minutes }) => [count * minutes / 60, count * minutes / 60], 'A duração entra igualmente em EIA e ELA.'),
+  custom: component('Outros', 'Atividade personalizada', [['eia', 'EIA informada', 0], ['ela', 'ELA informada', 0]], ({ eia, ela }) => [eia, ela], 'Use quando a atividade não se encaixa nas categorias anteriores.')
+};
+
+export function estimateTimeComponent(componentId, inputs = {}) {
+  const model = timeComponentCatalog[componentId] || timeComponentCatalog.custom;
+  const values = Object.fromEntries(model.fields.map((field) => [field.name, Number.isFinite(Number(inputs[field.name])) && Number(inputs[field.name]) >= 0 ? Number(inputs[field.name]) : field.defaultValue]));
+  const [eia, ela] = model.calculate(values).map(roundHours);
+  return { id: componentId, group: model.group, label: model.label, fields: model.fields, values, eia, ela, total: roundHours(eia + ela), note: model.note };
+}
+
 export function buildStudentInstructions(state) {
   const title = state.activityTitle || `Atividade de ${state.course || 'aprendizagem'}`;
   const objective = sentence(state.objective || 'mostrar o que você compreendeu');

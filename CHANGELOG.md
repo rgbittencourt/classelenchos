@@ -1,5 +1,21 @@
 # Histórico de versões
 
+## 0.5.0 — 14 de dezembro de 2026
+
+- Adota como referência principal os coeficientes brasileiros da planilha de Rogério Bittencourt.
+- Permite somar ao formato avaliativo leituras, exercícios, projetos, práticas, comunicação e avaliações.
+- Exibe separadamente EIA, ELA e o tempo total estimado, com arredondamento em minutos compatível com a planilha.
+- Mantém o HIA Estimator da Penn State identificado como fundamento metodológico.
+
+## 0.4.0 — 14 de dezembro de 2026
+
+- calculadora contextual de tempo do estudante para os dez formatos;
+- separação entre EIA, ELA e tempo total estimado;
+- fórmulas baseadas na Penn State e nas adaptações documentadas no artigo do ClassAuthor;
+- parâmetros específicos para questões, fórum, caso, produção discursiva, pares, reflexão e portfólio;
+- indicação explícita de que os coeficientes ainda não foram calibrados localmente;
+- ampliação da suíte para quatorze testes.
+
 ## 0.3.1 — 14 de dezembro de 2026
 
 - aplicação passa a funcionar também quando `index.html` é aberto diretamente pelo navegador;

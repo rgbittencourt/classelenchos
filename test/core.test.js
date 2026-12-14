@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildFeedback, buildItemDraft, humanizeText, reviewHumanization, getFormatEditorModel, getDestinationGuidance } from '../src/core.js';
+import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildFeedback, buildItemDraft, humanizeText, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, estimateTimeComponent } from '../src/core.js';
 
 test('infere o nível de Bloom a partir do verbo do objetivo', () => {
   assert.deepEqual(inferObjective('Argumentar com base em evidências'), { verb: 'argumentar', bloom: 'Avaliar' });
@@ -70,3 +70,36 @@ test('explica o uso pedagógico de Interlúdio e Uhuu sem confundi-los', () => {
   assert.match(getDestinationGuidance('Interlúdio (H5P)').note, /H5P/);
   assert.match(getDestinationGuidance('Uhuu!', 'Assíncrono').note, /síncrono/);
 });
+
+test('calcula tempo total como soma de EIA e ELA', () => {
+  const quiz = estimateActivityTime('retrieval', { items: 10, minutesPerItem: 2 });
+  assert.equal(quiz.eia, 20 / 60);
+  assert.equal(quiz.ela, 20 / 60);
+  assert.equal(quiz.total, 40 / 60);
+});
+
+test('diferencia fórum com e sem respostas obrigatórias', () => {
+  assert.deepEqual(estimateActivityTime('forum', { discussions: 1, repliesRequired: 1 }), expectTime(1, 1, 2));
+  assert.deepEqual(estimateActivityTime('forum', { discussions: 1, repliesRequired: 0 }), expectTime(.5, 1, 1.5));
+});
+
+test('usa os coeficientes brasileiros da planilha para leituras', () => {
+  const indicada = estimateTimeComponent('popularReading', { words: 273, pages: 2 });
+  const academica = estimateTimeComponent('academicReading', { words: 173, pages: 1 });
+  assert.equal(indicada.ela, 4 / 60);
+  assert.equal(academica.ela, 3 / 60);
+});
+
+test('calcula exercícios, projetos e avaliações da planilha', () => {
+  assert.deepEqual(pickTime(estimateTimeComponent('problemSolving', { count: 2, pages: 3 })), { eia: 2, ela: 12, total: 14 });
+  assert.deepEqual(pickTime(estimateTimeComponent('groupProject', { count: 1, weeks: 2, size: 2 })), { eia: 4, ela: 10, total: 14 });
+  assert.deepEqual(pickTime(estimateTimeComponent('quiz', { count: 2, minutes: 30 })), { eia: 1, ela: 1, total: 2 });
+});
+
+function pickTime(value) {
+  return { eia: value.eia, ela: value.ela, total: value.total };
+}
+
+function expectTime(eia, ela, total) {
+  return { ...estimateActivityTime('forum'), eia, ela, total, values: { discussions: 1, repliesRequired: eia === 1 ? 1 : 0 } };
+}
