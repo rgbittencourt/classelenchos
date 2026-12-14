@@ -6,7 +6,8 @@
 - reabertura do projeto em outro navegador ou dispositivo;
 - preservação de formato, cálculo de tempo, textos, alternativas e instruções editadas;
 - validação de arquivos antes da importação e migração de projetos antigos;
-- distinção explícita entre o rascunho salvo no navegador e o projeto baixado.
+- distinção explícita entre o rascunho salvo no navegador e o projeto baixado;
+- acesso ao comando “Abrir projeto” preservado também em telas estreitas.
 
 ## 0.7.2 — 14 de dezembro de 2026
 
