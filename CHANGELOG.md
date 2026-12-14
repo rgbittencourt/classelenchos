@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 0.21.1 — 14 de dezembro de 2026
+
+- correção de cache e visibilidade do atalho para o ClassAcervo;
+- teste automatizado da extração segura de conteúdo pedagógico de JSON.
+
 ## 0.21.0 — 14 de dezembro de 2026
 
 - nova fonte “Conteúdo do ClassAcervo”;
