@@ -4,6 +4,8 @@ O **ClassElenchos**, do grego *élenchos* (ἔλεγχος), é o assistente de 
 
 Na criação, o professor informa o tema e os tópicos e decide se deseja trabalhar somente com esses títulos, com o conteúdo efetivamente ministrado ou com material obtido do Moodle. O aplicativo monta um conjunto para revisão individual; questões objetivas aceitam de duas a cinco alternativas, com gabarito, concepção associada e feedback por escolha.
 
+Uma mesma avaliação pode reunir vários arquivos TXT, Markdown ou HTML. O professor pode selecioná-los juntos ou acrescentá-los em etapas; o ClassElenchos preserva o nome de cada fonte no recorte reunido.
+
 ## Acesso público
 
 **https://rgbittencourt.github.io/classelenchos/**
