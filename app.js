@@ -1,4 +1,4 @@
-import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildItemDraft, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, timeComponentCatalog, estimateTimeComponent, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml } from './src/core.js';
+import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildItemDraft, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, timeComponentCatalog, estimateTimeComponent, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml, buildUsePlan } from './src/core.js';
 
 const form = document.querySelector('#elenchos-form');
 const screens = [...document.querySelectorAll('.screen')];
@@ -154,7 +154,7 @@ function renderStep() {
   $('#step-help').textContent = step === 4 ? 'O rascunho fica neste navegador. Baixe o projeto para levá-lo com você.' : '';
   if (step === 2) renderFormats();
   if (step === 3) { renderFormatEditor(); renderAlternatives(); }
-  if (step === 4) renderInstructions(false);
+  if (step === 4) { renderUsePlan(false); renderInstructions(false); }
   window.scrollTo({ top: 0, behavior: 'smooth' });
   save();
 }
@@ -260,6 +260,22 @@ function renderInstructions(reset) {
   renderPreview();
 }
 
+function renderUsePlan(reset) {
+  const plan = buildUsePlan(values());
+  const fields = [
+    ['resultEvidence', 'Evidência que será procurada', plan.evidence],
+    ['resultDecisionRule', 'Como interpretar o resultado', plan.decision],
+    ['resultAction', 'Qual ação docente será tomada', plan.action],
+    ['resultReturn', 'Quando haverá retomada', plan.returnMoment]
+  ];
+  fields.forEach(([name, , suggestion]) => {
+    const control = form.elements[name];
+    if (reset || !control.value.trim()) control.value = suggestion;
+  });
+  $('#use-plan-source').textContent = plan.source;
+  save();
+}
+
 function renderPreview() {
   const generated = buildStudentInstructions(values());
   $('#student-preview').innerHTML = `<h3>${escapeHtml(generated.title)}</h3>${generated.fields.map(([label, text]) => `<p class="preview-row"><b>${escapeHtml(label)}.</b> ${escapeHtml(text).replace(/\n/g, '<br>')}</p>`).join('')}`;
@@ -294,6 +310,7 @@ $('#generate-draft').addEventListener('click', () => {
   toast('Proposta criada para revisão docente.');
 });
 $('#fill-instructions').addEventListener('click', () => { renderInstructions(true); save(); toast('Instruções preenchidas com base no projeto.'); });
+$('#fill-use-plan').addEventListener('click', () => { renderUsePlan(true); toast('Plano de uso atualizado conforme a finalidade da atividade.'); });
 $('#copy-button').addEventListener('click', async () => { await navigator.clipboard.writeText(previewPlainText()); toast('Instruções copiadas para colar no Moodle.'); });
 $('#print-button').addEventListener('click', () => window.print());
 $('#moodle-xml-button').addEventListener('click', downloadMoodleXml);

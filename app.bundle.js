@@ -251,6 +251,35 @@ function buildStudentInstructions(state) {
   return { title, fields: fields.map(([label, text]) => [label, humanizeText(text)]), source: evidenceBase.transparency };
 }
 
+function buildUsePlan(state = {}) {
+  const misconception = misconceptionIdea(state.misconceptions || 'um raciocínio ainda incompleto');
+  const evidence = processCatalog[state.bloom]?.evidence || 'demonstrar o objetivo de aprendizagem';
+  const purpose = state.purpose || 'Formativa';
+  const plans = {
+    Diagnóstica: {
+      decision: `Agrupe as respostas pelo raciocínio que revelam, especialmente quando aparecer a ideia de que ${misconception}. Não transforme o diagnóstico em nota.`,
+      action: 'Retome a concepção mais frequente com um novo exemplo, peça que a turma compare explicações e recolha outra resposta curta para verificar a mudança.',
+      returnMoment: 'Faça a retomada antes de avançar para o próximo conteúdo e repita uma pergunta equivalente ao final desse encontro.'
+    },
+    Formativa: {
+      decision: 'Considere que a aprendizagem precisa de retomada quando a resposta não apresenta a evidência esperada ou quando o mesmo erro aparece em parte relevante da turma.',
+      action: 'Dê feedback sobre o processo, ofereça uma nova tentativa e ajuste a explicação, o exemplo ou a atividade de acordo com o erro observado.',
+      returnMoment: 'Retome no encontro seguinte e proponha uma nova recuperação alguns dias depois, sem repetir literalmente a mesma questão.'
+    },
+    Somativa: {
+      decision: 'Separe o resultado usado para certificação da análise pedagógica: observe padrões por objetivo e por alternativa, não apenas a nota total.',
+      action: 'Planeje recuperação para o objetivo com menor domínio, revise itens que produziram respostas inesperadas e ofereça uma atividade formativa antes da próxima certificação.',
+      returnMoment: 'Comunique o retorno após a correção e programe a recuperação antes da próxima avaliação que dependa deste objetivo.'
+    }
+  };
+  const plan = plans[purpose] || plans.Formativa;
+  return {
+    evidence: `Procure uma resposta que permita ao estudante ${evidence}. Registre também qual alternativa, justificativa ou trecho revelou o raciocínio usado.`,
+    ...plan,
+    source: 'Black e Wiliam (1998); Dunlosky et al. (2013); Hattie e Timperley (2007)'
+  };
+}
+
 function reviewHumanization(text = '') {
   const findings = [];
   if (/\bdeverá|proceda|realize a elaboração\b/i.test(text)) findings.push('Troque comandos burocráticos por verbos diretos.');
@@ -444,7 +473,7 @@ function renderStep() {
   $('#step-help').textContent = step === 4 ? 'O rascunho fica neste navegador. Baixe o projeto para levá-lo com você.' : '';
   if (step === 2) renderFormats();
   if (step === 3) { renderFormatEditor(); renderAlternatives(); }
-  if (step === 4) renderInstructions(false);
+  if (step === 4) { renderUsePlan(false); renderInstructions(false); }
   window.scrollTo({ top: 0, behavior: 'smooth' });
   save();
 }
@@ -550,6 +579,22 @@ function renderInstructions(reset) {
   renderPreview();
 }
 
+function renderUsePlan(reset) {
+  const plan = buildUsePlan(values());
+  const fields = [
+    ['resultEvidence', 'Evidência que será procurada', plan.evidence],
+    ['resultDecisionRule', 'Como interpretar o resultado', plan.decision],
+    ['resultAction', 'Qual ação docente será tomada', plan.action],
+    ['resultReturn', 'Quando haverá retomada', plan.returnMoment]
+  ];
+  fields.forEach(([name, , suggestion]) => {
+    const control = form.elements[name];
+    if (reset || !control.value.trim()) control.value = suggestion;
+  });
+  $('#use-plan-source').textContent = plan.source;
+  save();
+}
+
 function renderPreview() {
   const generated = buildStudentInstructions(values());
   $('#student-preview').innerHTML = `<h3>${escapeHtml(generated.title)}</h3>${generated.fields.map(([label, text]) => `<p class="preview-row"><b>${escapeHtml(label)}.</b> ${escapeHtml(text).replace(/\n/g, '<br>')}</p>`).join('')}`;
@@ -584,6 +629,7 @@ $('#generate-draft').addEventListener('click', () => {
   toast('Proposta criada para revisão docente.');
 });
 $('#fill-instructions').addEventListener('click', () => { renderInstructions(true); save(); toast('Instruções preenchidas com base no projeto.'); });
+$('#fill-use-plan').addEventListener('click', () => { renderUsePlan(true); toast('Plano de uso atualizado conforme a finalidade da atividade.'); });
 $('#copy-button').addEventListener('click', async () => { await navigator.clipboard.writeText(previewPlainText()); toast('Instruções copiadas para colar no Moodle.'); });
 $('#print-button').addEventListener('click', () => window.print());
 $('#moodle-xml-button').addEventListener('click', downloadMoodleXml);

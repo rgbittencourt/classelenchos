@@ -222,6 +222,35 @@ export function buildStudentInstructions(state) {
   return { title, fields: fields.map(([label, text]) => [label, humanizeText(text)]), source: evidenceBase.transparency };
 }
 
+export function buildUsePlan(state = {}) {
+  const misconception = misconceptionIdea(state.misconceptions || 'um raciocínio ainda incompleto');
+  const evidence = processCatalog[state.bloom]?.evidence || 'demonstrar o objetivo de aprendizagem';
+  const purpose = state.purpose || 'Formativa';
+  const plans = {
+    Diagnóstica: {
+      decision: `Agrupe as respostas pelo raciocínio que revelam, especialmente quando aparecer a ideia de que ${misconception}. Não transforme o diagnóstico em nota.`,
+      action: 'Retome a concepção mais frequente com um novo exemplo, peça que a turma compare explicações e recolha outra resposta curta para verificar a mudança.',
+      returnMoment: 'Faça a retomada antes de avançar para o próximo conteúdo e repita uma pergunta equivalente ao final desse encontro.'
+    },
+    Formativa: {
+      decision: 'Considere que a aprendizagem precisa de retomada quando a resposta não apresenta a evidência esperada ou quando o mesmo erro aparece em parte relevante da turma.',
+      action: 'Dê feedback sobre o processo, ofereça uma nova tentativa e ajuste a explicação, o exemplo ou a atividade de acordo com o erro observado.',
+      returnMoment: 'Retome no encontro seguinte e proponha uma nova recuperação alguns dias depois, sem repetir literalmente a mesma questão.'
+    },
+    Somativa: {
+      decision: 'Separe o resultado usado para certificação da análise pedagógica: observe padrões por objetivo e por alternativa, não apenas a nota total.',
+      action: 'Planeje recuperação para o objetivo com menor domínio, revise itens que produziram respostas inesperadas e ofereça uma atividade formativa antes da próxima certificação.',
+      returnMoment: 'Comunique o retorno após a correção e programe a recuperação antes da próxima avaliação que dependa deste objetivo.'
+    }
+  };
+  const plan = plans[purpose] || plans.Formativa;
+  return {
+    evidence: `Procure uma resposta que permita ao estudante ${evidence}. Registre também qual alternativa, justificativa ou trecho revelou o raciocínio usado.`,
+    ...plan,
+    source: 'Black e Wiliam (1998); Dunlosky et al. (2013); Hattie e Timperley (2007)'
+  };
+}
+
 export function reviewHumanization(text = '') {
   const findings = [];
   if (/\bdeverá|proceda|realize a elaboração\b/i.test(text)) findings.push('Troque comandos burocráticos por verbos diretos.');

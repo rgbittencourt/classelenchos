@@ -6,7 +6,7 @@
   <meta name="description" content="Assistente de projeto de atividades avaliativas e não avaliativas do Ecossistema Class.">
   <title>ClassElenchos · Projetar atividade</title>
   <link rel="icon" href="assets/classelenchos-favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=0.9.0">
+  <link rel="stylesheet" href="styles.css?v=0.10.0">
 </head>
 <body>
   <header class="app-header">
@@ -77,7 +77,8 @@
       </section>
 
       <section class="screen" data-screen="4">
-        <div class="screen-heading"><span>PASSO 4 DE 4</span><h2>Instruções ao estudante</h2><p>Oito campos tornam propósito, tarefa e critérios explícitos — especialmente quando o professor não está presente para esclarecer dúvidas.</p></div>
+        <div class="screen-heading"><span>PASSO 4 DE 4</span><h2>Uso da evidência e instruções</h2><p>Planeje primeiro o que será feito com as respostas. Depois, confira o que o estudante precisa saber para participar da atividade.</p></div>
+        <article class="panel use-plan"><div class="section-title"><div><span class="eyebrow">PASSO 7 DO CICLO PEDAGÓGICO</span><h3>Como o resultado fará o ensino avançar?</h3></div><button type="button" class="text-button" id="fill-use-plan">Preencher plano de uso</button></div><p class="use-plan-intro">Uma atividade só se torna formativa quando a evidência produzida orienta uma decisão. Este plano é do professor e não aparece nas instruções ao estudante.</p><div class="use-plan-fields"><label>Evidência que será procurada<textarea name="resultEvidence" rows="3"></textarea></label><label>Como interpretar o resultado<textarea name="resultDecisionRule" rows="3"></textarea></label><label>Qual ação docente será tomada<textarea name="resultAction" rows="3"></textarea></label><label>Quando haverá retomada<textarea name="resultReturn" rows="3"></textarea></label></div><cite id="use-plan-source"></cite></article>
         <div class="grid instruction-grid"><article class="panel"><div class="section-title"><h3>Campos de transparência</h3><button type="button" class="text-button" id="fill-instructions">Preencher com base no projeto</button></div><div id="instruction-fields"></div></article><aside class="preview-card"><span class="eyebrow">PRÉVIA — COMO O ESTUDANTE VERÁ</span><div id="student-preview"></div><div class="export-actions"><button class="button primary" id="moodle-xml-button" type="button">Baixar para o Moodle</button><button class="button secondary" id="copy-button" type="button">Copiar instruções</button><button class="button secondary" id="print-button" type="button">Exportar PDF</button></div><p class="export-note">O arquivo Moodle XML pode ser importado pelo professor no Banco de questões, sem instalação de plugin.</p></aside></div>
       </section>
 
@@ -92,10 +93,10 @@
       <span class="class-footer__item"><span class="class-footer__label">Desenvolvido pelo</span> <strong>Prof. Rogério Bittencourt</strong></span>
       <span class="class-footer__item class-footer__lab"><img class="class-footer__inovalab" src="https://rgbittencourt.github.io/classacervo/assets/brand/inovalab-signature.png" alt="Logotipo do INOVALAB"></span>
       <span class="class-footer__separator class-footer__separator--second" aria-hidden="true"></span>
-      <span class="class-footer__item"><span class="class-footer__ecosystem-copy">O <strong>Class<span class="class-name">Elenchos</span></strong> integra o Ecossistema Digital de Aprendizagem <span class="class-name">Class</span> · </span><em>v0.9.0</em> <a href="https://github.com/rgbittencourt/classelenchos" target="_blank" rel="noopener noreferrer" title="github.com/rgbittencourt/classelenchos">GitHub ↗</a></span>
+      <span class="class-footer__item"><span class="class-footer__ecosystem-copy">O <strong>Class<span class="class-name">Elenchos</span></strong> integra o Ecossistema Digital de Aprendizagem <span class="class-name">Class</span> · </span><em>v0.10.0</em> <a href="https://github.com/rgbittencourt/classelenchos" target="_blank" rel="noopener noreferrer" title="github.com/rgbittencourt/classelenchos">GitHub ↗</a></span>
     </div>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.bundle.js?v=0.9.0"></script>
+  <script src="app.bundle.js?v=0.10.0"></script>
 </body>
 </html>

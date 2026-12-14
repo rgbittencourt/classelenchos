@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.10.0 — 14 de dezembro de 2026
+
+- implementação do sétimo passo do ciclo descrito no artigo: uso do resultado;
+- plano docente com evidência esperada, regra de interpretação, ação e retomada;
+- recomendações diferentes para finalidades diagnóstica, formativa e somativa;
+- distinção explícita entre o plano interno do professor e as instruções destinadas ao estudante;
+- persistência e portabilidade do plano junto com o restante do projeto.
+
 ## 0.9.0 — 14 de dezembro de 2026
 
 - exportação direta para Moodle XML, sem plugin e sem ação do administrador;

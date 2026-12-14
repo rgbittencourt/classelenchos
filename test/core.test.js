@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildFeedback, buildItemDraft, humanizeText, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, estimateTimeComponent, parseAvailableMinutes, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml } from '../src/core.js';
+import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildFeedback, buildItemDraft, humanizeText, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, estimateTimeComponent, parseAvailableMinutes, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml, buildUsePlan } from '../src/core.js';
 
 test('infere o nível de Bloom a partir do verbo do objetivo', () => {
   assert.deepEqual(inferObjective('Argumentar com base em evidências'), { verb: 'argumentar', bloom: 'Avaliar' });
@@ -138,6 +138,18 @@ test('exporta propostas abertas como questão dissertativa do Moodle', () => {
   const xml = buildMoodleXml({ selectedFormat: 'forum', activityTitle: 'Debate', stem: 'Defenda uma posição com evidências.' });
   assert.match(xml, /question type="essay"/);
   assert.match(xml, /<responseformat>editor<\/responseformat>/);
+});
+
+test('gera plano formativo com evidência, ação e retomada', () => {
+  const plan = buildUsePlan({ purpose: 'Formativa', bloom: 'Avaliar', misconceptions: 'Confunde opinião com evidência.' });
+  assert.match(plan.evidence, /posição com critérios e evidências/);
+  assert.match(plan.action, /nova tentativa/);
+  assert.match(plan.returnMoment, /dias depois/);
+});
+
+test('distingue o uso diagnóstico do uso somativo', () => {
+  assert.match(buildUsePlan({ purpose: 'Diagnóstica' }).decision, /Não transforme o diagnóstico em nota/);
+  assert.match(buildUsePlan({ purpose: 'Somativa' }).decision, /certificação/);
 });
 
 function pickTime(value) {
