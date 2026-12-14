@@ -1,4 +1,4 @@
-import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildItemDraft, reviewHumanization } from './src/core.js';
+import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildItemDraft, reviewHumanization, getFormatEditorModel, getDestinationGuidance } from './src/core.js';
 
 const form = document.querySelector('#elenchos-form');
 const screens = [...document.querySelectorAll('.screen')];
@@ -12,6 +12,7 @@ let alternatives = [
   { text: 'As duas igualmente', correct: false, misconception: 'Acredita que apenas o tempo de estudo importa' }
 ];
 let instructionOverrides = {};
+let formatDetails = {};
 
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value = '') => String(value).replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[character]);
@@ -23,6 +24,7 @@ function values() {
   data.alternatives = alternatives;
   data.selectedFormat = form.querySelector('[name="format"]:checked')?.value || '';
   data.selectedTool = form.querySelector('[name="tool"]:checked')?.value || '';
+  data.formatDetails = formatDetails;
   return { ...data, ...instructionOverrides };
 }
 
@@ -48,6 +50,7 @@ function restore() {
   if (saved.data.selectedFormat === 'quiz') saved.data.selectedFormat = 'retrieval';
   alternatives = saved.alternatives || alternatives;
   instructionOverrides = saved.instructionOverrides || {};
+  formatDetails = saved.data.formatDetails && typeof saved.data.formatDetails === 'object' ? saved.data.formatDetails : {};
   Object.entries(saved.data).forEach(([name, value]) => {
     const controls = [...form.querySelectorAll(`[name="${CSS.escape(name)}"]`)];
     controls.forEach((control) => {
@@ -78,7 +81,7 @@ function renderStep() {
   $('#next-button').textContent = labels[step - 1];
   $('#step-help').textContent = step === 4 ? 'O projeto permanece salvo neste dispositivo.' : '';
   if (step === 2) renderFormats();
-  if (step === 3) renderAlternatives();
+  if (step === 3) { renderFormatEditor(); renderAlternatives(); }
   if (step === 4) renderInstructions(false);
   window.scrollTo({ top: 0, behavior: 'smooth' });
   save();
@@ -109,6 +112,22 @@ function renderTools() {
   const format = rankFormats({ bloom: state.bloom, barriers: state.barriers, purpose: state.purpose, knowledge: state.knowledge, moment: state.moment }).find((item) => item.id === (form.querySelector('[name="format"]:checked')?.value || state.selectedFormat));
   const tools = [...new Set([...(format?.tools || []), 'Outra ferramenta'])];
   $('#tool-options').innerHTML = tools.map((tool, index) => `<label><input type="radio" name="tool" value="${escapeHtml(tool)}" ${state.selectedTool === tool || (!state.selectedTool && index === 0) ? 'checked' : ''}><span>${escapeHtml(tool)}</span></label>`).join('');
+  document.querySelectorAll('[name="tool"]').forEach((el) => el.addEventListener('change', () => { renderDestinationGuidance(); save(); }));
+  renderDestinationGuidance();
+}
+
+function renderDestinationGuidance() {
+  const state = values();
+  const destination = getDestinationGuidance(state.selectedTool, state.moment);
+  $('#destination-guidance').innerHTML = destination ? `<div class="destination-card"><span class="eyebrow">DESTINO CONTEXTUAL</span><b>${escapeHtml(destination.name)}</b><p>${escapeHtml(destination.note)}</p><a href="${destination.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(destination.action)}</a></div>` : '';
+}
+
+function renderFormatEditor() {
+  const formatId = values().selectedFormat || 'multiple-choice';
+  const model = getFormatEditorModel(formatId);
+  const current = formatDetails[formatId] || {};
+  $('#format-specific-fields').innerHTML = `<section class="format-editor"><h3>${escapeHtml(model.title)}</h3><p>${escapeHtml(model.guidance)}</p>${model.fields.map((field) => `<label>${escapeHtml(field.label)}<textarea rows="2" data-format-field="${escapeHtml(field.name)}" placeholder="${escapeHtml(field.placeholder)}">${escapeHtml(current[field.name] || '')}</textarea></label>`).join('')}</section>`;
+  document.querySelectorAll('[data-format-field]').forEach((field) => field.addEventListener('input', () => { formatDetails[formatId] ||= {}; formatDetails[formatId][field.dataset.formatField] = field.value; save(); }));
 }
 
 function renderAlternatives() {
@@ -167,6 +186,7 @@ $('#generate-draft').addEventListener('click', () => {
   form.elements.wrongFeedback.value = draft.feedbackWrong;
   form.elements.correctFeedback.value = draft.feedbackCorrect;
   renderValidation();
+  renderFormatEditor();
   save();
   toast('Proposta criada para revisão docente.');
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildFeedback, buildItemDraft, humanizeText, reviewHumanization } from '../src/core.js';
+import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildFeedback, buildItemDraft, humanizeText, reviewHumanization, getFormatEditorModel, getDestinationGuidance } from '../src/core.js';
 
 test('infere o nível de Bloom a partir do verbo do objetivo', () => {
   assert.deepEqual(inferObjective('Argumentar com base em evidências'), { verb: 'argumentar', bloom: 'Avaliar' });
@@ -59,4 +59,14 @@ test('transforma concepção citada em frase natural', () => {
   const draft = buildItemDraft({ selectedFormat: 'multiple-choice', misconceptions: '“Se eu reli, vou lembrar.” Confunde familiaridade com domínio.', objective: 'explicar a prática de recuperação' });
   assert.match(draft.stem, /considera que se eu reli, vou lembrar/);
   assert.doesNotMatch(draft.stem, /Confunde familiaridade/);
+});
+
+test('oferece campos próprios para diálogo socrático e questão de dois níveis', () => {
+  assert.deepEqual(getFormatEditorModel('forum').fields.map((field) => field.name), ['forumRoles', 'forumReplyRule', 'forumMediation']);
+  assert.ok(getFormatEditorModel('two-tier').fields.some((field) => field.name === 'levelTwoCorrectReason'));
+});
+
+test('explica o uso pedagógico de Interlúdio e Uhuu sem confundi-los', () => {
+  assert.match(getDestinationGuidance('Interlúdio (H5P)').note, /H5P/);
+  assert.match(getDestinationGuidance('Uhuu!', 'Assíncrono').note, /síncrono/);
 });

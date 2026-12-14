@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.3.0 — 14 de dezembro de 2026
+
+- editores pedagógicos específicos para os dez formatos de atividade;
+- campos próprios para fórum socrático, questão de dois níveis, rubrica, estudo de caso, avaliação por pares, reflexão e portfólio;
+- orientação contextual para Interlúdio e Uhuu!, de acordo com ferramenta e momento da atividade;
+- persistência local dos detalhes de cada formato;
+- ampliação da suíte para doze testes.
+
 ## 0.2.2 — 14 de dezembro de 2026
 
 - correção da navegação quando existe rascunho antigo ou inválido no navegador;

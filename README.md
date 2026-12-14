@@ -28,6 +28,13 @@ Na filosofia, *élenchos* é o método socrático de examinar o que alguém pens
 - revisa linguagem burocrática, elogios genéricos e rótulos sobre a pessoa;
 - gera instruções TILT humanizadas, diretas e sensíveis às condições de acessibilidade.
 
+## Editores por formato v0.3.0
+
+- apresenta campos próprios para cada um dos dez formatos, em vez de reutilizar um editor genérico;
+- estrutura papéis e réplicas no fórum socrático, razões na questão de dois níveis, critérios em rubricas e decisões em estudos de caso;
+- orienta quando Interlúdio ou Uhuu! é coerente com o momento e o tipo de atividade;
+- abre apenas a página oficial de cada projeto: nenhum conteúdo da atividade é transmitido automaticamente.
+
 ## Executar localmente
 
 Requer Node.js 20 ou superior.
