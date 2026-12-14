@@ -6,7 +6,7 @@
   <meta name="description" content="Assistente de projeto de atividades avaliativas e não avaliativas do Ecossistema Class.">
   <title>ClassElenchos · Projetar atividade</title>
   <link rel="icon" href="assets/classelenchos-favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=0.12.0">
+  <link rel="stylesheet" href="styles.css?v=0.13.0">
 </head>
 <body>
   <header class="app-header">
@@ -48,8 +48,10 @@
           </article>
           <article class="panel">
             <h3>2. Finalidade da atividade</h3>
+            <fieldset><legend>Modo de uso</legend><div class="purpose-cards mode-cards"><label><input type="radio" name="mode" value="Aprender" checked><span><b>Aprender</b><small>Baixo risco, feedback e novas tentativas.</small></span></label><label><input type="radio" name="mode" value="Certificar"><span><b>Certificar</b><small>Nota, segurança e decisão de desempenho.</small></span></label></div></fieldset>
             <fieldset><legend>Esta atividade serve principalmente para…</legend><div class="purpose-cards"><label><input type="radio" name="purpose" value="Diagnóstica"><span><b>Diagnosticar</b><small>Tornar concepções visíveis antes ou durante o ensino.</small></span></label><label><input type="radio" name="purpose" value="Formativa" checked><span><b>Fazer avançar</b><small>Usar evidência e feedback para ajustar a aprendizagem.</small></span></label><label><input type="radio" name="purpose" value="Somativa"><span><b>Certificar</b><small>Produzir evidência para uma decisão de desempenho.</small></span></label></div></fieldset>
             <div class="field-row"><label class="toggle-line"><input type="checkbox" name="graded"><span></span>Vale nota</label><label>Número de tentativas<select name="attempts"><option>Repetível</option><option>1 tentativa</option><option>2 tentativas</option><option>Postagem + réplicas</option></select></label></div>
+            <div id="learning-options"><label>Retomada espaçada<select name="spacingPlan"><option value="">Ainda não definida</option><option>Na aula seguinte</option><option>Em 3 dias</option><option>Em 1 semana</option><option>Em 2 semanas</option></select></label></div><div id="certification-options" hidden><div class="field-row"><label>Tamanho previsto do banco<input name="bankSize" type="number" min="0" value="0"></label><label class="toggle-line"><input type="checkbox" name="randomize"><span></span>Sortear itens ou alternativas</label></div></div><div id="mode-guidance" class="mode-guidance" aria-live="polite"></div>
             <div class="theory-note"><b>Por que perguntamos?</b><span>Uma avaliação só é formativa quando sua evidência é usada para adaptar o ensino.</span><cite>Black e Wiliam (1998); Luckesi</cite></div>
           </article>
         </div>
@@ -93,10 +95,10 @@
       <span class="class-footer__item"><span class="class-footer__label">Desenvolvido pelo</span> <strong>Prof. Rogério Bittencourt</strong></span>
       <span class="class-footer__item class-footer__lab"><img class="class-footer__inovalab" src="https://rgbittencourt.github.io/classacervo/assets/brand/inovalab-signature.png" alt="Logotipo do INOVALAB"></span>
       <span class="class-footer__separator class-footer__separator--second" aria-hidden="true"></span>
-      <span class="class-footer__item"><span class="class-footer__ecosystem-copy">O <strong>Class<span class="class-name">Elenchos</span></strong> integra o Ecossistema Digital de Aprendizagem <span class="class-name">Class</span> · </span><em>v0.12.0</em> <a href="https://github.com/rgbittencourt/classelenchos" target="_blank" rel="noopener noreferrer" title="github.com/rgbittencourt/classelenchos">GitHub ↗</a></span>
+      <span class="class-footer__item"><span class="class-footer__ecosystem-copy">O <strong>Class<span class="class-name">Elenchos</span></strong> integra o Ecossistema Digital de Aprendizagem <span class="class-name">Class</span> · </span><em>v0.13.0</em> <a href="https://github.com/rgbittencourt/classelenchos" target="_blank" rel="noopener noreferrer" title="github.com/rgbittencourt/classelenchos">GitHub ↗</a></span>
     </div>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.bundle.js?v=0.12.0"></script>
+  <script src="app.bundle.js?v=0.13.0"></script>
 </body>
 </html>

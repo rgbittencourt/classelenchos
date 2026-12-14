@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildFeedback, buildItemDraft, humanizeText, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, estimateTimeComponent, parseAvailableMinutes, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml, buildUsePlan } from '../src/core.js';
+import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildFeedback, buildItemDraft, humanizeText, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, estimateTimeComponent, parseAvailableMinutes, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml, buildUsePlan, assessUseMode } from '../src/core.js';
 
 test('infere o nível de Bloom a partir do verbo do objetivo', () => {
   assert.deepEqual(inferObjective('Argumentar com base em evidências'), { verb: 'argumentar', bloom: 'Avaliar' });
@@ -192,6 +192,13 @@ test('estima o tempo dos novos formatos sem usar códigos técnicos', () => {
 test('desaconselha palavras cruzadas para certificação', () => {
   const crossword = rankFormats({ bloom: 'Lembrar', purpose: 'Somativa' }).find((format) => format.id === 'crossword');
   assert.match(crossword.warning, /Não use este formato para certificar/);
+});
+
+test('distingue os requisitos dos modos aprender e certificar', () => {
+  const learning = assessUseMode({ mode: 'Aprender', graded: false, attempts: 'Repetível', spacingPlan: 'Em 1 semana' });
+  const certification = assessUseMode({ mode: 'Certificar', graded: true, attempts: '1 tentativa', bankSize: 20, randomize: true });
+  assert.ok(learning.checks.every((check) => check.ok));
+  assert.ok(certification.checks.every((check) => check.ok));
 });
 
 function pickTime(value) {

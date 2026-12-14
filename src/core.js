@@ -43,6 +43,29 @@ export function analyzeObjective(text = '', knowledge = 'Conceitual') {
   return { ...inferred, knowledge, evidence: processCatalog[inferred.bloom].evidence, issues, quality: issues.length ? 'revisar' : 'claro' };
 }
 
+export function assessUseMode(state = {}) {
+  const mode = state.mode || 'Aprender';
+  if (mode === 'Certificar') return {
+    title: 'Modo Certificar',
+    summary: 'Produza evidência para uma decisão de desempenho, com segurança e critérios públicos.',
+    checks: [
+      { ok: Boolean(state.graded), text: 'A atividade está identificada como avaliativa e com nota' },
+      { ok: Number(state.bankSize) >= 2, text: 'O banco possui pelo menos o dobro de itens que serão aplicados' },
+      { ok: Boolean(state.randomize), text: 'Itens ou alternativas serão sorteados quando o formato permitir' },
+      { ok: /1 tentativa/i.test(state.attempts || ''), text: 'O número de tentativas é coerente com certificação' }
+    ]
+  };
+  return {
+    title: 'Modo Aprender',
+    summary: 'Use perguntas de baixo risco, feedback próximo e novas tentativas para produzir aprendizagem.',
+    checks: [
+      { ok: !state.graded, text: 'A atividade não vale nota ou tem peso mínimo' },
+      { ok: !/1 tentativa/i.test(state.attempts || ''), text: 'O estudante terá oportunidade de tentar novamente' },
+      { ok: Boolean(state.spacingPlan), text: 'Há uma retomada espaçada planejada' }
+    ]
+  };
+}
+
 export function rankFormats({ bloom, barriers = [], purpose = 'Formativa', knowledge = 'Conceitual', moment = 'Assíncrono' }) {
   return formatCatalog.map((format) => {
     let score = format.processes.includes(bloom) ? 4 : -1;

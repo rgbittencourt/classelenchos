@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.13.0 — 14 de dezembro de 2026
+
+- modos pedagógicos explícitos “Aprender” e “Certificar”;
+- modo Aprender orienta baixo risco, novas tentativas e retomada espaçada;
+- modo Certificar verifica nota, tentativa única, banco e sorteio;
+- mudança de modo ajusta automaticamente nota e tentativas, preservando a decisão docente;
+- checklist contextual torna inconsistências visíveis antes da construção da atividade.
+
 ## 0.12.0 — 14 de dezembro de 2026
 
 - feedback humanizado específico para cada alternativa;

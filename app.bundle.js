@@ -76,6 +76,29 @@ function analyzeObjective(text = '', knowledge = 'Conceitual') {
   return { ...inferred, knowledge, evidence: processCatalog[inferred.bloom].evidence, issues, quality: issues.length ? 'revisar' : 'claro' };
 }
 
+function assessUseMode(state = {}) {
+  const mode = state.mode || 'Aprender';
+  if (mode === 'Certificar') return {
+    title: 'Modo Certificar',
+    summary: 'Produza evidência para uma decisão de desempenho, com segurança e critérios públicos.',
+    checks: [
+      { ok: Boolean(state.graded), text: 'A atividade está identificada como avaliativa e com nota' },
+      { ok: Number(state.bankSize) >= 2, text: 'O banco possui pelo menos o dobro de itens que serão aplicados' },
+      { ok: Boolean(state.randomize), text: 'Itens ou alternativas serão sorteados quando o formato permitir' },
+      { ok: /1 tentativa/i.test(state.attempts || ''), text: 'O número de tentativas é coerente com certificação' }
+    ]
+  };
+  return {
+    title: 'Modo Aprender',
+    summary: 'Use perguntas de baixo risco, feedback próximo e novas tentativas para produzir aprendizagem.',
+    checks: [
+      { ok: !state.graded, text: 'A atividade não vale nota ou tem peso mínimo' },
+      { ok: !/1 tentativa/i.test(state.attempts || ''), text: 'O estudante terá oportunidade de tentar novamente' },
+      { ok: Boolean(state.spacingPlan), text: 'Há uma retomada espaçada planejada' }
+    ]
+  };
+}
+
 function rankFormats({ bloom, barriers = [], purpose = 'Formativa', knowledge = 'Conceitual', moment = 'Assíncrono' }) {
   return formatCatalog.map((format) => {
     let score = format.processes.includes(bloom) ? 4 : -1;
@@ -507,6 +530,14 @@ function updateObjective() {
     : `<b>Objetivo observável</b><span>A evidência precisa permitir ao estudante ${escapeHtml(analysis.evidence)}.</span>`;
 }
 
+function renderUseMode() {
+  const state = values();
+  const guidance = assessUseMode(state);
+  $('#mode-guidance').innerHTML = `<b>${escapeHtml(guidance.title)}</b><span>${escapeHtml(guidance.summary)}</span>${guidance.checks.map((check) => `<small class="${check.ok ? 'ok' : ''}">${check.ok ? '✓' : '!'} ${escapeHtml(check.text)}</small>`).join('')}`;
+  $('#certification-options').hidden = state.mode !== 'Certificar';
+  $('#learning-options').hidden = state.mode === 'Certificar';
+}
+
 function renderFormats() {
   const state = values();
   const formats = rankFormats({ bloom: state.bloom, barriers: state.barriers, purpose: state.purpose, knowledge: state.knowledge, moment: state.moment });
@@ -628,9 +659,17 @@ form.addEventListener('input', (event) => {
   if (event.target.name === 'objective') updateObjective();
   if (event.target.name === 'stem') renderValidation();
   if (event.target.name === 'duration' && step === 2) renderTimeEstimator();
+  if (['graded', 'attempts', 'bankSize', 'randomize', 'spacingPlan'].includes(event.target.name)) renderUseMode();
   save();
 });
 form.querySelectorAll('[name="knowledge"]').forEach((control) => control.addEventListener('change', updateObjective));
+form.querySelectorAll('[name="mode"]').forEach((control) => control.addEventListener('change', () => {
+  const learning = control.value === 'Aprender';
+  form.elements.graded.checked = !learning;
+  form.elements.attempts.value = learning ? 'Repetível' : '1 tentativa';
+  renderUseMode();
+  save();
+}));
 form.elements.bloom.addEventListener('change', () => form.elements.bloom.dataset.edited = 'true');
 stepButtons.forEach((button) => button.addEventListener('click', () => { step = Number(button.dataset.step); renderStep(); }));
 $('#back-button').addEventListener('click', () => { step = Math.max(1, step - 1); renderStep(); });
@@ -662,4 +701,5 @@ $('#reset-button').addEventListener('click', () => { localStorage.removeItem(sto
 
 restore();
 updateObjective();
+renderUseMode();
 renderStep();

@@ -1,4 +1,4 @@
-import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildItemDraft, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, timeComponentCatalog, estimateTimeComponent, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml, buildUsePlan } from './src/core.js';
+import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildItemDraft, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, timeComponentCatalog, estimateTimeComponent, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml, buildUsePlan, assessUseMode } from './src/core.js';
 
 const form = document.querySelector('#elenchos-form');
 const screens = [...document.querySelectorAll('.screen')];
@@ -170,6 +170,14 @@ function updateObjective() {
     : `<b>Objetivo observável</b><span>A evidência precisa permitir ao estudante ${escapeHtml(analysis.evidence)}.</span>`;
 }
 
+function renderUseMode() {
+  const state = values();
+  const guidance = assessUseMode(state);
+  $('#mode-guidance').innerHTML = `<b>${escapeHtml(guidance.title)}</b><span>${escapeHtml(guidance.summary)}</span>${guidance.checks.map((check) => `<small class="${check.ok ? 'ok' : ''}">${check.ok ? '✓' : '!'} ${escapeHtml(check.text)}</small>`).join('')}`;
+  $('#certification-options').hidden = state.mode !== 'Certificar';
+  $('#learning-options').hidden = state.mode === 'Certificar';
+}
+
 function renderFormats() {
   const state = values();
   const formats = rankFormats({ bloom: state.bloom, barriers: state.barriers, purpose: state.purpose, knowledge: state.knowledge, moment: state.moment });
@@ -291,9 +299,17 @@ form.addEventListener('input', (event) => {
   if (event.target.name === 'objective') updateObjective();
   if (event.target.name === 'stem') renderValidation();
   if (event.target.name === 'duration' && step === 2) renderTimeEstimator();
+  if (['graded', 'attempts', 'bankSize', 'randomize', 'spacingPlan'].includes(event.target.name)) renderUseMode();
   save();
 });
 form.querySelectorAll('[name="knowledge"]').forEach((control) => control.addEventListener('change', updateObjective));
+form.querySelectorAll('[name="mode"]').forEach((control) => control.addEventListener('change', () => {
+  const learning = control.value === 'Aprender';
+  form.elements.graded.checked = !learning;
+  form.elements.attempts.value = learning ? 'Repetível' : '1 tentativa';
+  renderUseMode();
+  save();
+}));
 form.elements.bloom.addEventListener('change', () => form.elements.bloom.dataset.edited = 'true');
 stepButtons.forEach((button) => button.addEventListener('click', () => { step = Number(button.dataset.step); renderStep(); }));
 $('#back-button').addEventListener('click', () => { step = Math.max(1, step - 1); renderStep(); });
@@ -325,4 +341,5 @@ $('#reset-button').addEventListener('click', () => { localStorage.removeItem(sto
 
 restore();
 updateObjective();
+renderUseMode();
 renderStep();
