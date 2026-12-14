@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 0.7.0 — 14 de dezembro de 2026
+
+- substitui códigos 0/1 por escolhas claras de Sim ou Não;
+- substitui portes numéricos por Pequeno, Médio e Grande;
+- explica EIA e ELA em linguagem docente diretamente no calculador;
+- corrige referências antigas a AIE/AAE nos textos de ajuda.
+
 ## 0.6.0 — 14 de dezembro de 2026
 
 - compara a carga calculada com o tempo disponível informado pelo professor;

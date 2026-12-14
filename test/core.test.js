@@ -108,6 +108,11 @@ test('leva o tempo calculado para a instrução do estudante', () => {
   assert.match(instructions.fields.find(([label]) => label === 'Quando e quanto')[1], /1h20min/);
 });
 
+test('oferece escolhas humanizadas nos parâmetros categóricos', () => {
+  assert.deepEqual(estimateActivityTime('forum').fields.find((field) => field.name === 'repliesRequired').options, [[1, 'Sim'], [0, 'Não']]);
+  assert.deepEqual(estimateTimeComponent('groupProject').fields.find((field) => field.name === 'size').options.map((option) => option[1]), ['Pequeno', 'Médio', 'Grande']);
+});
+
 function pickTime(value) {
   return { eia: value.eia, ela: value.ela, total: value.total };
 }
