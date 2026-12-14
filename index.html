@@ -6,7 +6,7 @@
   <meta name="description" content="Assistente de projeto de atividades avaliativas e não avaliativas do Ecossistema Class.">
   <title>ClassElenchos · Projetar atividade</title>
   <link rel="icon" href="assets/classelenchos-favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=0.18.0">
+  <link rel="stylesheet" href="styles.css?v=0.19.0">
 </head>
 <body>
   <header class="app-header">
@@ -73,7 +73,7 @@
 
       <section class="screen" data-screen="3">
         <div class="screen-heading"><span>PASSO 3 DE 4</span><h2>Criar e revisar questões</h2><p>Crie um conjunto coerente a partir do conteúdo-base e revise cada questão antes da exportação.</p></div>
-        <article class="panel question-set-toolbar"><div><span class="eyebrow">CONJUNTO DE QUESTÕES</span><h3>Quantas questões você quer criar?</h3><p>O conjunto distribui compreensão, aplicação, confronto de concepções, comparação e transferência.</p></div><label>Quantidade<input id="question-count" type="number" min="1" max="20" value="5"></label><button class="button primary" id="generate-set" type="button">Criar conjunto para revisão</button></article>
+        <article class="panel question-set-toolbar"><div><span class="eyebrow">CONJUNTO DE QUESTÕES</span><h3>Quantas questões você quer criar?</h3><p>A IA usa somente o conteúdo-base, cria gabaritos e feedbacks e entrega tudo como rascunho para revisão docente.</p></div><label>Questões<input id="question-count" type="number" min="1" max="20" value="5"></label><label>Opções nas objetivas<select id="option-count"><option>2</option><option>3</option><option selected>4</option><option>5</option></select></label><div class="question-generation-actions"><button class="button primary" id="generate-ai-set" type="button">Criar com IA</button><button class="button secondary" id="generate-set" type="button">Criar roteiro sem IA</button></div><p id="ai-generation-status" class="ai-generation-status" role="status" aria-live="polite"></p></article>
         <div id="question-navigator" class="question-navigator" aria-label="Questões do conjunto"></div>
         <div class="grid item-grid">
           <article class="panel"><div class="section-title"><h3 id="item-editor-title">Construção da atividade</h3><button class="text-button" id="generate-draft" type="button">Refazer esta questão</button></div><label>Título da questão<input name="activityTitle" value="Questão 1"></label><label>Enunciado<textarea name="stem" rows="5" placeholder="Crie o conjunto acima ou escreva a questão aqui."></textarea></label><div id="humanization-review" class="pedagogical-review"></div><div id="format-specific-fields"></div><div id="alternatives-block"><h3>Alternativas (de 2 a 5)</h3><div id="alternatives"></div><button class="button secondary small" id="add-alternative" type="button">+ Adicionar alternativa</button></div></article>
@@ -103,10 +103,10 @@
       <span class="class-footer__item"><span class="class-footer__label">Desenvolvido pelo</span> <strong>Prof. Rogério Bittencourt</strong></span>
       <span class="class-footer__item class-footer__lab"><img class="class-footer__inovalab" src="https://rgbittencourt.github.io/classacervo/assets/brand/inovalab-signature.png" alt="Logotipo do INOVALAB"></span>
       <span class="class-footer__separator class-footer__separator--second" aria-hidden="true"></span>
-      <span class="class-footer__item"><span class="class-footer__ecosystem-copy">O <strong>Class<span class="class-name">Elenchos</span></strong> integra o Ecossistema Digital de Aprendizagem <span class="class-name">Class</span> · </span><em>v0.18.0</em> <a href="https://github.com/rgbittencourt/classelenchos" target="_blank" rel="noopener noreferrer" title="github.com/rgbittencourt/classelenchos">GitHub ↗</a></span>
+      <span class="class-footer__item"><span class="class-footer__ecosystem-copy">O <strong>Class<span class="class-name">Elenchos</span></strong> integra o Ecossistema Digital de Aprendizagem <span class="class-name">Class</span> · </span><em>v0.19.0</em> <a href="https://github.com/rgbittencourt/classelenchos" target="_blank" rel="noopener noreferrer" title="github.com/rgbittencourt/classelenchos">GitHub ↗</a></span>
     </div>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.bundle.js?v=0.18.0"></script>
+  <script src="app.bundle.js?v=0.19.0"></script>
 </body>
 </html>
