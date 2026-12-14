@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildFeedback, buildItemDraft, humanizeText, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, estimateTimeComponent, parseAvailableMinutes, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml, buildUsePlan, assessUseMode } from '../src/core.js';
+import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildFeedback, buildItemDraft, humanizeText, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, estimateTimeComponent, parseAvailableMinutes, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml, buildUsePlan, assessUseMode, analyzeItemResults, buildMoodleGift, buildH5pPackage, buildScormPackage, buildSpacingSchedule, buildClassPuenteManifest } from '../src/core.js';
 
 test('infere o nível de Bloom a partir do verbo do objetivo', () => {
   assert.deepEqual(inferObjective('Argumentar com base em evidências'), { verb: 'argumentar', bloom: 'Avaliar' });
@@ -148,10 +148,53 @@ test('prioriza o feedback específico de cada alternativa no Moodle XML', () => 
   assert.doesNotMatch(xml, /Geral correto|Geral incorreto/);
 });
 
+test('exporta questão e feedback no formato Moodle GIFT', () => {
+  const gift = buildMoodleGift({ selectedFormat: 'multiple-choice', activityTitle: 'Raciocínio', stem: 'Qual opção se sustenta?', alternatives: [{ text: 'A', correct: true, feedback: 'Relação consistente.' }, { text: 'B', correct: false, feedback: 'Compare as evidências.' }] });
+  assert.match(gift, /::Raciocínio::/);
+  assert.match(gift, /=A#Relação consistente/);
+  assert.match(gift, /~B#Compare as evidências/);
+});
+
+test('gera pacotes ZIP H5P e SCORM no navegador', () => {
+  const state = { selectedFormat: 'multiple-choice', activityTitle: 'Teste', stem: 'Questão', alternatives: [{ text: 'A', correct: true }, { text: 'B', correct: false }] };
+  const h5p = buildH5pPackage(state);
+  const scorm = buildScormPackage(state);
+  assert.deepEqual([...h5p.slice(0, 4)], [80, 75, 3, 4]);
+  assert.deepEqual([...scorm.slice(0, 4)], [80, 75, 3, 4]);
+  assert.ok(h5p.length > 200);
+  assert.ok(scorm.length > 500);
+});
+
+test('planeja retomadas espaçadas sem repetir literalmente o item', () => {
+  const schedule = buildSpacingSchedule('2026-12-14', 'Aprender');
+  assert.deepEqual(schedule.map((item) => item.date), ['2026-12-15', '2026-12-21', '2027-01-04']);
+  assert.match(schedule[2].guidance, /situação nova/);
+});
+
+test('exporta contrato de atividade para o ClassPuente', () => {
+  const manifest = buildClassPuenteManifest({ activityTitle: 'Análise de evidências', selectedFormat: 'case', objective: 'analisar evidências', mode: 'Aprender', scheduleStart: '2026-12-14', estimatedTime: 1.5 });
+  assert.equal(manifest.schema, 'classpuente.activity.v1');
+  assert.equal(manifest.activity.id, 'analise-de-evidencias');
+  assert.equal(manifest.activity.estimatedMinutes, 90);
+  assert.equal(manifest.activity.spacing.length, 3);
+});
+
 test('exporta propostas abertas como questão dissertativa do Moodle', () => {
   const xml = buildMoodleXml({ selectedFormat: 'forum', activityTitle: 'Debate', stem: 'Defenda uma posição com evidências.' });
   assert.match(xml, /question type="essay"/);
   assert.match(xml, /<responseformat>editor<\/responseformat>/);
+});
+
+test('preserva tipos verdadeiro-falso, resposta curta e associação no Moodle XML', () => {
+  const trueFalse = buildMoodleXml({ selectedFormat: 'true-false', stem: 'Examine.', formatDetails: { 'true-false': { expectedJudgment: 'Falso' } } });
+  const short = buildMoodleXml({ selectedFormat: 'short-answer', stem: 'Nomeie.', formatDetails: { 'short-answer': { acceptedAnswers: 'fotossíntese; fotossintese' } } });
+  const matching = buildMoodleXml({ selectedFormat: 'matching', stem: 'Associe.', formatDetails: { matching: { matchingPairs: 'Conceito A -> Definição A\nConceito B -> Definição B' } } });
+  assert.match(trueFalse, /question type="truefalse"/);
+  assert.match(trueFalse, /answer fraction="100"[^>]*><text>false/);
+  assert.match(short, /question type="shortanswer"/);
+  assert.match(short, /fotossíntese/);
+  assert.match(matching, /question type="matching"/);
+  assert.match(matching, /<subquestion/);
 });
 
 test('gera plano formativo com evidência, ação e retomada', () => {
@@ -169,6 +212,20 @@ test('distingue o uso diagnóstico do uso somativo', () => {
 test('inclui todos os formatos da matriz principal do artigo', () => {
   const ids = rankFormats({ bloom: 'Entender' }).map((format) => format.id);
   assert.ok(['true-false', 'fill-blanks', 'matching', 'crossword'].every((id) => ids.includes(id)));
+});
+
+test('inclui os formatos participativos e metacognitivos do artigo', () => {
+  const ids = rankFormats({ bloom: 'Analisar', purpose: 'Formativa' }).map((format) => format.id);
+  assert.ok(['peer-instruction', 'student-questions', 'confidence'].every((id) => ids.includes(id)));
+  assert.ok(getFormatEditorModel('peer-instruction').fields.some((field) => field.name === 'peerSecondVote'));
+  assert.ok(getFormatEditorModel('student-questions').fields.some((field) => field.name === 'studentQuestionReview'));
+  assert.ok(getFormatEditorModel('confidence').fields.some((field) => field.name === 'confidenceFeedback'));
+});
+
+test('calcula tempo dos formatos participativos', () => {
+  assert.equal(estimateActivityTime('peer-instruction', { rounds: 3, minutesPerRound: 8 }).total, .8);
+  assert.equal(estimateActivityTime('student-questions', { questions: 2, minutesPerQuestion: 20 }).total, 4 / 3);
+  assert.equal(estimateActivityTime('confidence', { items: 8, minutesPerItem: 3 }).total, .8);
 });
 
 test('oferece editores específicos para os novos formatos', () => {
@@ -199,6 +256,21 @@ test('distingue os requisitos dos modos aprender e certificar', () => {
   const certification = assessUseMode({ mode: 'Certificar', graded: true, attempts: '1 tentativa', bankSize: 20, randomize: true });
   assert.ok(learning.checks.every((check) => check.ok));
   assert.ok(certification.checks.every((check) => check.ok));
+});
+
+test('calcula dificuldade, discriminação e funcionamento dos distratores', () => {
+  const analysis = analyzeItemResults({ total: 40, correct: 24, upperSize: 10, upperCorrect: 9, lowerSize: 10, lowerCorrect: 3, choices: [24, 12, 4], alternatives: [{ text: 'Certa', correct: true }, { text: 'Erro frequente', misconception: 'Confunde correlação com causalidade' }, { text: 'Erro raro' }] });
+  assert.equal(analysis.difficulty, .6);
+  assert.ok(Math.abs(analysis.discrimination - .6) < Number.EPSILON);
+  assert.equal(analysis.discriminationLabel, 'boa');
+  assert.equal(analysis.distractors[0].frequency, .3);
+  assert.match(analysis.recommendations.join(' '), /correlação com causalidade/i);
+});
+
+test('orienta revisão quando o item discrimina pouco', () => {
+  const analysis = analyzeItemResults({ total: 20, correct: 10, upperSize: 5, upperCorrect: 3, lowerSize: 5, lowerCorrect: 3, choices: [10, 10], alternatives: [{ correct: true }, { correct: false }] });
+  assert.equal(analysis.discriminationLabel, 'revisar');
+  assert.match(analysis.recommendations.join(' '), /Revise enunciado/);
 });
 
 function pickTime(value) {

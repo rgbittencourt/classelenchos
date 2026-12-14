@@ -29,6 +29,9 @@ const formatCatalog = [
   { id: 'discursive', title: 'Discursiva com rubrica', processes: ['Analisar', 'Avaliar', 'Criar'], evidence: 'moderada', use: 'Construir uma resposta extensa com critérios públicos', tools: ['Rubricas INOVALAB', 'Tarefa', 'Fórum do Moodle', 'Papel / PDF'], sourceKey: 'transparency' },
   { id: 'forum', title: 'Fórum socrático com papéis', processes: ['Analisar', 'Avaliar', 'Criar'], evidence: 'moderada', use: 'Argumentar, questionar pressupostos e sintetizar posições', tools: ['Fórum do Moodle'], sourceKey: 'feedback' },
   { id: 'peer', title: 'Avaliação por pares com rubrica', processes: ['Avaliar', 'Criar'], evidence: 'moderada', use: 'Desenvolver julgamento sobre a qualidade de um trabalho', tools: ['Rubricas INOVALAB', 'Laboratório de Avaliação', 'Tarefa'], sourceKey: 'transparency' },
+  { id: 'peer-instruction', title: 'Instrução por pares', processes: ['Entender', 'Aplicar', 'Analisar'], evidence: 'forte', use: 'Responder, argumentar com um colega e responder novamente', tools: ['Uhuu!', 'Questionário do Moodle', 'Papel / PDF'], sourceKey: 'retrieval' },
+  { id: 'student-questions', title: 'Questões criadas pelos estudantes', processes: ['Analisar', 'Avaliar', 'Criar'], evidence: 'moderada', use: 'Transformar compreensão e dúvidas em boas perguntas avaliativas', tools: ['Tarefa', 'Fórum do Moodle', 'Papel / PDF'], sourceKey: 'bloom' },
+  { id: 'confidence', title: 'Resposta com grau de confiança', processes: ['Lembrar', 'Entender', 'Aplicar', 'Analisar'], evidence: 'moderada', use: 'Separar acerto seguro, acerto incerto e erro convicto', tools: ['Questionário do Moodle', 'Interlúdio (H5P)', 'Papel / PDF'], sourceKey: 'feedback' },
   { id: 'reflection', title: 'Minuto de reflexão', processes: ['Entender', 'Analisar'], evidence: 'moderada', use: 'Fechar a aula e revelar o ponto mais confuso', tools: ['Fórum do Moodle', 'Tarefa', 'Papel / PDF'], sourceKey: 'feedback' },
   { id: 'portfolio', title: 'Diário de aprendizagem ou portfólio', processes: ['Analisar', 'Avaliar', 'Criar'], evidence: 'moderada', use: 'Acompanhar metas, progresso e dificuldades ao longo do tempo', tools: ['Tarefa', 'Wiki', 'Outra ferramenta'], sourceKey: 'feedback' }
 ];
@@ -56,8 +59,35 @@ function normalizeProjectSnapshot(snapshot = {}) {
     selectedFormat,
     data: { ...snapshot.data, selectedFormat },
     alternatives: Array.isArray(snapshot.alternatives) ? snapshot.alternatives.map((alternative) => ({ ...alternative, feedback: typeof alternative.feedback === 'string' ? alternative.feedback : '' })) : [],
+    diagnosticChoices: Array.isArray(snapshot.diagnosticChoices) ? snapshot.diagnosticChoices.map((value) => Math.max(0, Number(value) || 0)) : [],
     instructionOverrides: snapshot.instructionOverrides && typeof snapshot.instructionOverrides === 'object' && !Array.isArray(snapshot.instructionOverrides) ? snapshot.instructionOverrides : {}
   };
+}
+
+function analyzeItemResults(state = {}) {
+  const total = Math.max(0, Number(state.total) || 0);
+  const correct = Math.min(total, Math.max(0, Number(state.correct) || 0));
+  const upperSize = Math.max(0, Number(state.upperSize) || 0);
+  const lowerSize = Math.max(0, Number(state.lowerSize) || 0);
+  const upperCorrect = Math.min(upperSize, Math.max(0, Number(state.upperCorrect) || 0));
+  const lowerCorrect = Math.min(lowerSize, Math.max(0, Number(state.lowerCorrect) || 0));
+  const difficulty = total ? correct / total : null;
+  const discrimination = upperSize && lowerSize ? (upperCorrect / upperSize) - (lowerCorrect / lowerSize) : null;
+  const difficultyLabel = difficulty === null ? 'aguardando dados' : difficulty < .3 ? 'difícil' : difficulty > .8 ? 'fácil' : 'adequada';
+  const discriminationLabel = discrimination === null ? 'aguardando dados' : discrimination >= .3 ? 'boa' : discrimination >= .2 ? 'moderada' : 'revisar';
+  const alternatives = Array.isArray(state.alternatives) ? state.alternatives : [];
+  const choices = Array.isArray(state.choices) ? state.choices : [];
+  const distractors = alternatives.map((alternative, index) => ({ index, label: String.fromCharCode(65 + index), text: alternative.text || `Alternativa ${String.fromCharCode(65 + index)}`, misconception: alternative.misconception || '', correct: Boolean(alternative.correct), count: Math.max(0, Number(choices[index]) || 0), frequency: total ? Math.max(0, Number(choices[index]) || 0) / total : null })).filter((alternative) => !alternative.correct);
+  const recommendations = [];
+  if (!total) recommendations.push('Informe resultados agregados para transformar as respostas em decisões pedagógicas.');
+  if (difficulty !== null && difficulty < .3) recommendations.push('O item foi difícil para a turma. Retome o conceito com outro exemplo antes de uma nova tentativa.');
+  if (difficulty !== null && difficulty > .8) recommendations.push('O item foi fácil para a turma. Preserve-o para recuperação ou aumente a exigência cognitiva na próxima aplicação.');
+  if (discrimination !== null && discrimination < .2) recommendations.push('O item pouco distinguiu níveis de domínio. Revise enunciado, gabarito e pistas involuntárias antes de reutilizá-lo.');
+  distractors.filter((item) => item.frequency === 0).forEach((item) => recommendations.push(`O distrator ${item.label} não foi escolhido. Torne-o plausível ou retire-o.`));
+  const frequentWrong = distractors.filter((item) => item.count > 0).sort((a, b) => b.count - a.count)[0];
+  if (frequentWrong && frequentWrong.frequency >= .2) recommendations.push(`A alternativa ${frequentWrong.label} concentrou um erro relevante${frequentWrong.misconception ? `: ${sentence(frequentWrong.misconception)}` : ''}. Planeje uma retomada que confronte esse raciocínio com evidências.`);
+  if (total && !recommendations.length) recommendations.push('O item apresentou funcionamento consistente. Registre o resultado e compare-o com uma questão equivalente na retomada.');
+  return { total, correct, difficulty, difficultyLabel, discrimination, discriminationLabel, distractors, recommendations };
 }
 
 function inferObjective(text = '') {
@@ -163,6 +193,9 @@ function buildItemDraft(state = {}) {
   if (format === 'fill-blanks') return { ...base, stem: `Complete a frase com o termo ou relação que melhor demonstra o objetivo “${objective}”. Depois, explique brevemente por que a palavra escolhida mantém o sentido da ideia.` };
   if (format === 'matching') return { ...base, stem: `Relacione cada conceito à descrição ou etapa correspondente. Ao final, escolha uma das relações e explique como ela ajuda a ${objective}.` };
   if (format === 'crossword') return { ...base, stem: `Resolva as pistas usando o vocabulário essencial para ${objective}. Depois de completar, escolha dois termos e explique a relação entre eles.` };
+  if (format === 'peer-instruction') return { ...base, stem: `Responda individualmente à situação proposta e registre uma razão. Compare seu raciocínio com o de um colega, procure uma evidência capaz de decidir entre as explicações e responda novamente: qual posição você sustenta agora e por quê?` };
+  if (format === 'student-questions') return { ...base, stem: `Crie uma questão que ajude outra pessoa a demonstrar que consegue ${objective}. Inclua a resposta esperada, um erro plausível e explique o que cada resposta revelaria sobre o raciocínio.` };
+  if (format === 'confidence') return { ...base, stem: `Responda à questão e indique seu grau de confiança: baixo, médio ou alto. Em seguida, registre qual evidência sustentou sua escolha e o que faria você reconsiderá-la.` };
   return { ...base, stem: `Duas pessoas precisam decidir como agir em uma situação relacionada ao conteúdo estudado${course}. Uma delas considera que ${misconception}; a outra procura evidências antes de concluir. Qual alternativa apresenta o raciocínio mais consistente com este objetivo: ${objective}?` };
 }
 
@@ -179,6 +212,9 @@ const editorModels = {
   discursive: ['Rubrica antes da resposta', 'Torne públicos poucos critérios observáveis e mostre como será reconhecida uma resposta consistente.', [['rubricCriteria', 'Critérios da rubrica', 'Ex.: tese clara; uso de evidência; relação entre ideias; consideração de objeção.'], ['rubricImprovement', 'Orientação de melhoria por critério', 'Para cada critério, indique o que observar e uma ação concreta para melhorar.'], ['expectedEvidence', 'Evidências esperadas', 'O que precisa aparecer para demonstrar o objetivo?'], ['responseExample', 'Exemplo comentado ou início possível', 'Mostre a estrutura sem entregar a resposta completa.']]],
   forum: ['Diálogo socrático', 'A participação deve examinar razões, pressupostos e consequências — não apenas registrar opiniões.', [['forumRoles', 'Papéis no diálogo', 'Ex.: quem propõe; quem pergunta; quem procura contraexemplo; quem sintetiza.'], ['forumReplyRule', 'Regra para as réplicas', 'Cada réplica deve citar uma ideia do colega e formular uma pergunta genuína.'], ['forumMediation', 'Intervenção docente', 'Quando e como o professor ajudará o grupo a aprofundar o raciocínio?']]],
   peer: ['Julgamento com critérios', 'Antes de avaliar o colega, o estudante precisa compreender os critérios e praticar com um exemplo.', [['peerCriteria', 'Critérios compartilhados', 'Quais aspectos serão observados e como?'], ['peerCriterionFeedback', 'Orientação de melhoria por critério', 'Que pergunta ou ação ajudará o colega a avançar em cada critério?'], ['peerProtocol', 'Protocolo de devolutiva', 'Ex.: evidência observada; pergunta; sugestão específica.'], ['peerExample', 'Exemplo para calibrar', 'Que produção-modelo ajudará a turma a interpretar os critérios?']]],
+  'peer-instruction': ['Pensar, dialogar e responder novamente', 'A mudança de resposta só tem valor quando o estudante explicita a razão. Não transforme a rodada em competição por velocidade.', [['peerFirstVote', 'Pergunta conceitual da primeira resposta', 'Que situação admite alternativas plausíveis e exige raciocínio?'], ['peerDialoguePrompt', 'Orientação para o diálogo', 'Que evidência os pares devem comparar, sem apenas revelar a letra escolhida?'], ['peerSecondVote', 'Pergunta para a nova resposta', 'Peça a nova escolha e o que mudou ou se fortaleceu no raciocínio.'], ['peerTeacherDecision', 'Decisão após a segunda resposta', 'Que padrão levará a explicar, exemplificar ou avançar?']]],
+  'student-questions': ['Aprender criando perguntas', 'Avalie a qualidade da pergunta e a justificativa, não apenas se o estudante imitou um formato.', [['studentQuestionCriteria', 'Critérios da boa questão', 'Alinhamento ao objetivo, clareza, resposta defensável e erro plausível.'], ['studentQuestionAnswer', 'Resposta esperada e justificativa', 'O que sustentaria a resposta e por que ela demonstra o objetivo?'], ['studentQuestionDistractor', 'Erro plausível', 'Que alternativa ou resposta incompleta revelaria uma concepção relevante?'], ['studentQuestionReview', 'Revisão entre pares ou docente', 'Como a questão será testada e melhorada antes de entrar no banco?']]],
+  confidence: ['Acerto e certeza não são a mesma coisa', 'Peça a confiança depois da resposta e use-a para localizar erros convictos e acertos frágeis, sem premiar autoconfiança.', [['confidenceScale', 'Escala de confiança', 'Ex.: baixa — estou em dúvida; média — tenho uma razão; alta — consigo defender com evidências.'], ['confidenceEvidence', 'Justificativa da confiança', 'Que evidência ou ponto de dúvida o estudante deverá registrar?'], ['confidenceFeedback', 'Feedback por combinação', 'Planeje retornos distintos para acerto seguro, acerto incerto, erro incerto e erro convicto.']]],
   reflection: ['Reflexão que orienta o próximo passo', 'Peça uma síntese e uma dúvida concreta; ambas devem servir à retomada do ensino.', [['reflectionLearning', 'Ideia mais importante', 'Com suas palavras, qual ideia mudou ou ficou mais clara?'], ['reflectionQuestion', 'Ponto ainda incerto', 'Que pergunta continua aberta e por que ela importa?']]],
   portfolio: ['Progresso ao longo do tempo', 'Defina quais evidências serão reunidas, com que frequência e como o estudante examinará a própria mudança.', [['portfolioEvidence', 'Evidências do percurso', 'Que produções, versões ou registros serão reunidos?'], ['portfolioFrequency', 'Frequência dos registros', 'Quando o estudante fará cada entrada?'], ['portfolioReflection', 'Pergunta de autorreflexão', 'O que mudou entre as versões e qual será o próximo passo?']]]
 };
@@ -208,6 +244,9 @@ const timeModels = {
   case: { fields: [['cases', 'Casos analisados', 1], ['pages', 'Páginas de análise por caso', 1]], calculate: ({ cases, pages }) => [cases, cases * pages * 2], note: 'EIA: 1 h por caso. ELA: 2 h por página de análise.' },
   discursive: { fields: [['papers', 'Produções', 1], ['pages', 'Páginas por produção', 2]], calculate: ({ papers, pages }) => [papers, papers * pages * 2], note: 'EIA: 1 h por produção. ELA: 2 h por página de escrita formal.' },
   peer: { fields: [['reviews', 'Revisões realizadas', 2], ['pages', 'Páginas por revisão', 1]], calculate: ({ reviews, pages }) => [reviews * pages, reviews * .5], note: 'EIA: até 1 h por página. ELA: 30 min por revisão.' },
+  'peer-instruction': { fields: [['rounds', 'Rodadas de pergunta e diálogo', 3], ['minutesPerRound', 'Minutos por rodada', 8]], calculate: ({ rounds, minutesPerRound }) => [rounds * minutesPerRound / 60, rounds * minutesPerRound / 60], note: 'Inclui resposta individual, diálogo entre pares e nova resposta em cada rodada.' },
+  'student-questions': { fields: [['questions', 'Questões criadas', 2], ['minutesPerQuestion', 'Minutos por questão', 20]], calculate: ({ questions, minutesPerQuestion }) => [questions * minutesPerQuestion / 60, questions * minutesPerQuestion / 60], note: 'Inclui criação, justificativa do gabarito e revisão da qualidade do item.' },
+  confidence: { fields: [['items', 'Questões com confiança', 8], ['minutesPerItem', 'Minutos por questão', 3]], calculate: ({ items, minutesPerItem }) => { const duration = items * minutesPerItem / 60; return [duration, duration]; }, note: 'Inclui resposta, grau de confiança e breve justificativa.' },
   reflection: { fields: [['entries', 'Registros reflexivos', 1], ['pages', 'Páginas por registro', 1], ['peerReading', 'Haverá leitura dos registros dos colegas?', 0, [[1, 'Sim'], [0, 'Não']]]], calculate: ({ entries, pages, peerReading }) => [entries * (peerReading > 0 ? 1 : .5), entries * pages * .5], note: 'EIA: 0,5 h em privado ou 1 h com leitura dos colegas. ELA: 0,5 h por página.' },
   portfolio: { fields: [['posts', 'Entradas no portfólio', 4], ['pages', 'Páginas por entrada', 1]], calculate: ({ posts, pages }) => [posts * pages * .5, posts * .5], note: 'EIA: 0,5 h por página. ELA: 0,5 h por entrada.' }
 };
@@ -335,7 +374,7 @@ const xmlEscape = (value = '') => String(value).replace(/[&<>"']/g, (character) 
 function buildMoodleXml(state = {}) {
   const title = state.activityTitle || 'Atividade ClassElenchos';
   const format = formatCatalog.find((item) => item.id === state.selectedFormat);
-  const objectiveFormats = ['retrieval', 'multiple-choice', 'two-tier'];
+  const objectiveFormats = ['retrieval', 'multiple-choice', 'two-tier', 'confidence', 'peer-instruction'];
   const alternatives = (state.alternatives || []).filter((alternative) => alternative.text?.trim());
   const isMultipleChoice = objectiveFormats.includes(state.selectedFormat) && alternatives.length >= 2;
   const answers = isMultipleChoice ? alternatives.map((alternative) => {
@@ -343,21 +382,136 @@ function buildMoodleXml(state = {}) {
     return `    <answer fraction="${alternative.correct ? 100 : 0}" format="html">\n      <text>${xmlEscape(alternative.text)}</text>\n      <feedback format="html"><text>${xmlEscape(feedback || '')}</text></feedback>\n    </answer>`;
   }).join('\n') : '';
   const formatGuidance = format ? `Formato planejado: ${format.title}.` : '';
+  const details = state.formatDetails?.[state.selectedFormat] || {};
+  let questionType = isMultipleChoice ? 'multichoice' : 'essay';
+  let typeBody = isMultipleChoice ? `    <single>true</single>\n    <shuffleanswers>true</shuffleanswers>\n    <answernumbering>abc</answernumbering>\n${answers}` : '    <responseformat>editor</responseformat>\n    <responserequired>1</responserequired>\n    <responsefieldlines>15</responsefieldlines>\n    <attachments>0</attachments>';
+  if (state.selectedFormat === 'true-false') {
+    questionType = 'truefalse';
+    const isTrue = !/falso|não se sustenta/i.test(details.expectedJudgment || '');
+    typeBody = `    <answer fraction="${isTrue ? 100 : 0}" format="html"><text>true</text><feedback format="html"><text>${xmlEscape(state.correctFeedback || '')}</text></feedback></answer>\n    <answer fraction="${isTrue ? 0 : 100}" format="html"><text>false</text><feedback format="html"><text>${xmlEscape(state.wrongFeedback || '')}</text></feedback></answer>`;
+  }
+  if (['fill-blanks', 'short-answer'].includes(state.selectedFormat)) {
+    const accepted = String(details.acceptedAnswers || '').split(/[;\n]/).map((answer) => answer.trim()).filter(Boolean);
+    if (accepted.length) {
+      questionType = 'shortanswer';
+      typeBody = `${accepted.map((answer) => `    <answer fraction="100" format="moodle_auto_format"><text>${xmlEscape(answer)}</text><feedback format="html"><text>${xmlEscape(state.correctFeedback || '')}</text></feedback></answer>`).join('\n')}\n    <usecase>0</usecase>`;
+    }
+  }
+  if (state.selectedFormat === 'matching') {
+    const pairs = String(details.matchingPairs || '').split('\n').map((line) => line.split(/\s*(?:→|->|=)\s*/)).filter((pair) => pair.length >= 2 && pair[0] && pair[1]);
+    if (pairs.length >= 2) {
+      questionType = 'matching';
+      typeBody = pairs.map(([prompt, answer]) => `    <subquestion format="html"><text>${xmlEscape(prompt)}</text><answer><text>${xmlEscape(answer)}</text></answer></subquestion>`).join('\n');
+    }
+  }
   return `<?xml version="1.0" encoding="UTF-8"?>
 <quiz>
   <question type="category">
     <category><text>$course$/top/ClassElenchos</text></category>
   </question>
-  <question type="${isMultipleChoice ? 'multichoice' : 'essay'}">
+  <question type="${questionType}">
     <name><text>${xmlEscape(title)}</text></name>
     <questiontext format="html"><text>${xmlEscape(state.stem || '')}</text></questiontext>
     <generalfeedback format="html"><text>${xmlEscape(`${formatGuidance} ${state.studentFeedback || 'Use o feedback para revisar o raciocínio e planejar o próximo passo.'}`.trim())}</text></generalfeedback>
     <defaultgrade>1.0000000</defaultgrade>
     <penalty>0.3333333</penalty>
     <hidden>0</hidden>
-${isMultipleChoice ? `    <single>true</single>\n    <shuffleanswers>true</shuffleanswers>\n    <answernumbering>abc</answernumbering>\n${answers}` : '    <responseformat>editor</responseformat>\n    <responserequired>1</responserequired>\n    <responsefieldlines>15</responsefieldlines>\n    <attachments>0</attachments>'}
+${typeBody}
   </question>
 </quiz>`;
+}
+
+const giftEscape = (value = '') => String(value).replace(/([~=#{}:])/g, '\\$1').replace(/\n/g, ' ');
+
+function buildMoodleGift(state = {}) {
+  const title = giftEscape(state.activityTitle || 'Atividade ClassElenchos');
+  const stem = giftEscape(state.stem || '');
+  const alternatives = (state.alternatives || []).filter((alternative) => alternative.text?.trim());
+  if (['retrieval', 'multiple-choice', 'two-tier', 'confidence'].includes(state.selectedFormat) && alternatives.length >= 2) {
+    const answers = alternatives.map((alternative) => `${alternative.correct ? '=' : '~'}${giftEscape(alternative.text)}#${giftEscape(alternative.feedback || (alternative.correct ? state.correctFeedback : state.wrongFeedback) || '')}`).join(' ');
+    return `$CATEGORY: ClassElenchos\n\n::${title}::${stem} { ${answers} }\n`;
+  }
+  return `$CATEGORY: ClassElenchos\n\n::${title}::${stem} {}\n`;
+}
+
+const crcTable = Array.from({ length: 256 }, (_, number) => {
+  let value = number;
+  for (let bit = 0; bit < 8; bit += 1) value = (value & 1) ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
+  return value >>> 0;
+});
+const crc32 = (bytes) => {
+  let crc = 0xffffffff;
+  bytes.forEach((byte) => { crc = crcTable[(crc ^ byte) & 0xff] ^ (crc >>> 8); });
+  return (crc ^ 0xffffffff) >>> 0;
+};
+const u16 = (value) => [value & 255, (value >>> 8) & 255];
+const u32 = (value) => [value & 255, (value >>> 8) & 255, (value >>> 16) & 255, (value >>> 24) & 255];
+
+function buildZip(files = {}) {
+  const encoder = new TextEncoder();
+  const local = [];
+  const central = [];
+  let offset = 0;
+  Object.entries(files).forEach(([name, content]) => {
+    const filename = encoder.encode(name);
+    const data = content instanceof Uint8Array ? content : encoder.encode(String(content));
+    const crc = crc32(data);
+    const localHeader = Uint8Array.from([...u32(0x04034b50), ...u16(20), ...u16(0x800), ...u16(0), ...u16(0), ...u16(0), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(filename.length), ...u16(0), ...filename]);
+    local.push(localHeader, data);
+    central.push(Uint8Array.from([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x800), ...u16(0), ...u16(0), ...u16(0), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(filename.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset), ...filename]));
+    offset += localHeader.length + data.length;
+  });
+  const centralSize = central.reduce((sum, part) => sum + part.length, 0);
+  const end = Uint8Array.from([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(central.length), ...u16(central.length), ...u32(centralSize), ...u32(offset), ...u16(0)]);
+  const output = new Uint8Array(offset + centralSize + end.length);
+  let cursor = 0;
+  [...local, ...central, end].forEach((part) => { output.set(part, cursor); cursor += part.length; });
+  return output;
+}
+
+function buildH5pPackage(state = {}) {
+  const alternatives = (state.alternatives || []).filter((alternative) => alternative.text?.trim());
+  const isChoice = ['retrieval', 'multiple-choice', 'two-tier', 'confidence', 'peer-instruction'].includes(state.selectedFormat) && alternatives.length >= 2;
+  const content = isChoice ? { question: state.stem || '', answers: alternatives.map((alternative) => ({ text: alternative.text, correct: Boolean(alternative.correct), tipsAndFeedback: { tip: alternative.misconception || '', chosenFeedback: alternative.feedback || '' } })), behaviour: { enableRetry: state.mode !== 'Certificar', enableSolutionsButton: state.mode !== 'Certificar' } } : { taskDescription: state.stem || '', placeholderText: 'Escreva sua resposta mostrando o raciocínio e as evidências utilizadas.', solution: { introduction: state.correctFeedback || 'Compare sua resposta com os critérios apresentados.' } };
+  const library = isChoice ? { machineName: 'H5P.MultiChoice', majorVersion: '1', minorVersion: '16' } : { machineName: 'H5P.Essay', majorVersion: '1', minorVersion: '5' };
+  const metadata = { title: state.activityTitle || 'Atividade ClassElenchos', language: 'pt-BR', mainLibrary: library.machineName, embedTypes: ['div'], preloadedDependencies: [library] };
+  return buildZip({ 'h5p.json': JSON.stringify(metadata, null, 2), 'content/content.json': JSON.stringify(content, null, 2) });
+}
+
+function buildScormPackage(state = {}) {
+  const title = xmlEscape(state.activityTitle || 'Atividade ClassElenchos');
+  const instruction = buildStudentInstructions(state);
+  const body = instruction.fields.map(([label, text]) => `<section><h2>${xmlEscape(label)}</h2><p>${xmlEscape(text).replace(/\n/g, '<br>')}</p></section>`).join('');
+  const manifest = `<?xml version="1.0" encoding="UTF-8"?><manifest identifier="classelenchos" version="1.2" xmlns="http://www.imsproject.org/xsd/imscp_rootv1p1p2" xmlns:adlcp="http://www.adlnet.org/xsd/adlcp_rootv1p2"><organizations default="ORG"><organization identifier="ORG"><title>${title}</title><item identifier="ITEM" identifierref="RES"><title>${title}</title></item></organization></organizations><resources><resource identifier="RES" type="webcontent" adlcp:scormtype="sco" href="index.html"><file href="index.html"/></resource></resources></manifest>`;
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title><style>body{max-width:780px;margin:40px auto;padding:0 20px;font:16px/1.55 system-ui;color:#18324a}h1{font-family:Georgia,serif}section{border-top:1px solid #dce3e8;padding:12px 0}h2{font-size:16px}</style></head><body><h1>${title}</h1><p>${xmlEscape(state.stem || '')}</p>${body}<script>try{var api=window.parent.API;if(api){api.LMSInitialize('');api.LMSSetValue('cmi.core.lesson_status','completed');api.LMSCommit('');}}catch(e){}</script></body></html>`;
+  return buildZip({ 'imsmanifest.xml': manifest, 'index.html': html });
+}
+
+function buildSpacingSchedule(startDate, mode = 'Aprender') {
+  const start = startDate ? new Date(`${startDate}T12:00:00`) : new Date();
+  const offsets = mode === 'Certificar' ? [7, 21] : [1, 7, 21];
+  return offsets.map((days, index) => {
+    const date = new Date(start);
+    date.setDate(date.getDate() + days);
+    return { days, date: date.toISOString().slice(0, 10), label: index === 0 ? 'Primeira retomada' : index === offsets.length - 1 ? 'Verificação de transferência' : 'Recuperação espaçada', guidance: index === offsets.length - 1 ? 'Use uma situação nova que exija o mesmo objetivo.' : 'Use uma pergunta equivalente, sem repetir literalmente o item.' };
+  });
+}
+
+function buildClassPuenteManifest(state = {}) {
+  return {
+    schema: 'classpuente.activity.v1',
+    source: 'ClassElenchos',
+    activity: {
+      id: String(state.activityTitle || 'atividade').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+      title: state.activityTitle || 'Atividade ClassElenchos',
+      type: state.selectedFormat || 'activity',
+      objective: state.objective || '',
+      graded: Boolean(state.graded),
+      attemptLimit: /1 tentativa/i.test(state.attempts || '') ? 1 : null,
+      estimatedMinutes: Math.round((Number(state.estimatedTime) || 0) * 60),
+      spacing: buildSpacingSchedule(state.scheduleStart, state.mode)
+    }
+  };
 }
 
 const form = document.querySelector('#elenchos-form');
@@ -377,6 +531,7 @@ let timeDetails = {};
 let timeComponents = [];
 let selectedTimeComponent = 'academicReading';
 let selectedFormat = '';
+let diagnosticChoices = [];
 
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value = '') => String(value).replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[character]);
@@ -408,7 +563,7 @@ function values() {
 }
 
 function projectSnapshot() {
-  return { schemaVersion: draftSchemaVersion, step, selectedFormat, data: values(), alternatives, instructionOverrides };
+  return { schemaVersion: draftSchemaVersion, step, selectedFormat, data: values(), alternatives, diagnosticChoices, instructionOverrides };
 }
 
 function save() {
@@ -434,6 +589,7 @@ function restore() {
   }
   selectedFormat = saved.selectedFormat;
   alternatives = saved.alternatives.length ? saved.alternatives : alternatives;
+  diagnosticChoices = saved.diagnosticChoices;
   instructionOverrides = saved.instructionOverrides;
   formatDetails = saved.data.formatDetails && typeof saved.data.formatDetails === 'object' ? saved.data.formatDetails : {};
   timeDetails = saved.data.timeDetails && typeof saved.data.timeDetails === 'object' ? saved.data.timeDetails : {};
@@ -483,6 +639,22 @@ function downloadMoodleXml() {
   toast('Arquivo Moodle XML baixado. Importe-o no Banco de questões do curso.');
 }
 
+function downloadExport(content, suffix, type) {
+  save();
+  downloadTextFile(content, projectFilename().replace(/\.json$/, suffix), type);
+}
+
+function downloadBinary(bytes, suffix, type) {
+  save();
+  const blob = new Blob([bytes], { type });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = projectFilename().replace(/\.json$/, suffix);
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
 async function openProject(file) {
   try {
     const snapshot = normalizeProjectSnapshot(JSON.parse(await file.text()));
@@ -514,7 +686,7 @@ function renderStep() {
   $('#step-help').textContent = step === 4 ? 'O rascunho fica neste navegador. Baixe o projeto para levá-lo com você.' : '';
   if (step === 2) renderFormats();
   if (step === 3) { renderFormatEditor(); renderAlternatives(); }
-  if (step === 4) { renderUsePlan(false); renderInstructions(false); }
+  if (step === 4) { renderUsePlan(false); renderDiagnosticPanel(); renderSpacingSchedule(); renderInstructions(false); }
   window.scrollTo({ top: 0, behavior: 'smooth' });
   save();
 }
@@ -602,7 +774,7 @@ function renderFormatEditor() {
 
 function renderAlternatives() {
   const format = values().selectedFormat;
-  const objectiveFormats = ['retrieval', 'multiple-choice', 'two-tier'];
+  const objectiveFormats = ['retrieval', 'multiple-choice', 'two-tier', 'confidence', 'peer-instruction'];
   $('#alternatives-block').hidden = !objectiveFormats.includes(format);
   $('#item-editor-title').textContent = objectiveFormats.includes(format) ? 'Construção da questão' : 'Construção da proposta';
   $('#alternatives').innerHTML = alternatives.map((alternative, index) => `<div class="alternative"><label class="correct-radio" title="Marcar como correta"><input type="radio" name="correctAlternative" value="${index}" ${alternative.correct ? 'checked' : ''}></label><label>Alternativa ${String.fromCharCode(65 + index)}<input data-alt-text="${index}" value="${escapeHtml(alternative.text)}"></label><label>Erro ou concepção que revela<input data-alt-misconception="${index}" value="${escapeHtml(alternative.misconception)}" ${alternative.correct ? 'disabled placeholder="Resposta correta"' : ''}></label><label>Feedback para esta escolha<textarea rows="2" data-alt-feedback="${index}" placeholder="Comente o raciocínio e indique um próximo passo.">${escapeHtml(alternative.feedback || '')}</textarea></label></div>`).join('');
@@ -645,6 +817,25 @@ function renderUsePlan(reset) {
   save();
 }
 
+function renderDiagnosticPanel() {
+  const state = values();
+  const analysis = analyzeItemResults({ total: state.diagnosticTotal, correct: state.diagnosticCorrect, upperSize: state.diagnosticUpperSize, upperCorrect: state.diagnosticUpperCorrect, lowerSize: state.diagnosticLowerSize, lowerCorrect: state.diagnosticLowerCorrect, choices: diagnosticChoices, alternatives });
+  const percentage = (value) => value === null ? '—' : `${Math.round(value * 100)}%`;
+  $('#diagnostic-alternatives').innerHTML = alternatives.map((alternative, index) => `<label>${String.fromCharCode(65 + index)} · ${escapeHtml(alternative.text || 'Alternativa sem texto')} ${alternative.correct ? '(gabarito)' : ''}<input type="number" min="0" step="1" data-diagnostic-choice="${index}" value="${diagnosticChoices[index] || 0}"></label>`).join('');
+  $('#diagnostic-results').innerHTML = `<div class="diagnostic-metrics"><span><small>Acerto / dificuldade</small><strong>${percentage(analysis.difficulty)}</strong><em>${escapeHtml(analysis.difficultyLabel)}</em></span><span><small>Discriminação</small><strong>${analysis.discrimination === null ? '—' : analysis.discrimination.toFixed(2)}</strong><em>${escapeHtml(analysis.discriminationLabel)}</em></span></div>${analysis.distractors.length ? `<div class="distractor-list"><b>Frequência dos distratores</b>${analysis.distractors.map((item) => `<span><i>${item.label}</i><span>${escapeHtml(item.text)}</span><strong>${percentage(item.frequency)}</strong></span>`).join('')}</div>` : ''}<div class="diagnostic-recommendations"><b>Leitura pedagógica</b>${analysis.recommendations.map((recommendation) => `<p>${escapeHtml(recommendation)}</p>`).join('')}</div>`;
+  document.querySelectorAll('[data-diagnostic-choice]').forEach((field) => field.addEventListener('input', () => {
+    diagnosticChoices[Number(field.dataset.diagnosticChoice)] = Math.max(0, Number(field.value) || 0);
+    renderDiagnosticPanel();
+    save();
+  }));
+}
+
+function renderSpacingSchedule() {
+  if (!form.elements.scheduleStart.value) form.elements.scheduleStart.value = new Date().toLocaleDateString('en-CA');
+  const schedule = buildSpacingSchedule(form.elements.scheduleStart.value, values().mode);
+  $('#spacing-schedule').innerHTML = schedule.map((item) => `<div><time datetime="${item.date}">${new Date(`${item.date}T12:00:00`).toLocaleDateString('pt-BR')}</time><span><b>${escapeHtml(item.label)}</b><small>${escapeHtml(item.guidance)}</small></span></div>`).join('');
+}
+
 function renderPreview() {
   const generated = buildStudentInstructions(values());
   $('#student-preview').innerHTML = `<h3>${escapeHtml(generated.title)}</h3>${generated.fields.map(([label, text]) => `<p class="preview-row"><b>${escapeHtml(label)}.</b> ${escapeHtml(text).replace(/\n/g, '<br>')}</p>`).join('')}`;
@@ -660,6 +851,8 @@ form.addEventListener('input', (event) => {
   if (event.target.name === 'stem') renderValidation();
   if (event.target.name === 'duration' && step === 2) renderTimeEstimator();
   if (['graded', 'attempts', 'bankSize', 'randomize', 'spacingPlan'].includes(event.target.name)) renderUseMode();
+  if (event.target.name?.startsWith('diagnostic')) renderDiagnosticPanel();
+  if (event.target.name === 'scheduleStart') renderSpacingSchedule();
   save();
 });
 form.querySelectorAll('[name="knowledge"]').forEach((control) => control.addEventListener('change', updateObjective));
@@ -691,6 +884,10 @@ $('#fill-use-plan').addEventListener('click', () => { renderUsePlan(true); toast
 $('#copy-button').addEventListener('click', async () => { await navigator.clipboard.writeText(previewPlainText()); toast('Instruções copiadas para colar no Moodle.'); });
 $('#print-button').addEventListener('click', () => window.print());
 $('#moodle-xml-button').addEventListener('click', downloadMoodleXml);
+$('#moodle-gift-button').addEventListener('click', () => { downloadExport(buildMoodleGift(values()), '-moodle.gift', 'text/plain'); toast('Arquivo GIFT baixado para importação no Banco de questões.'); });
+$('#h5p-button').addEventListener('click', () => { downloadBinary(buildH5pPackage(values()), '.h5p', 'application/zip'); toast('Pacote H5P baixado. Revise-o no Interlúdio antes de publicar.'); });
+$('#scorm-button').addEventListener('click', () => { downloadBinary(buildScormPackage(values()), '-scorm.zip', 'application/zip'); toast('Pacote SCORM baixado para adicionar como atividade no Moodle.'); });
+$('#puente-manifest-button').addEventListener('click', () => { downloadExport(JSON.stringify(buildClassPuenteManifest(values()), null, 2), '-classpuente.json', 'application/json'); toast('Plano de retomada baixado para o ClassPuente.'); });
 $('#open-project-button').addEventListener('click', () => $('#open-project-input').click());
 $('#open-project-input').addEventListener('change', (event) => {
   const [file] = event.target.files;

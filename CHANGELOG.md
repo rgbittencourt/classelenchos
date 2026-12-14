@@ -1,5 +1,28 @@
 # Histórico de versões
 
+## 0.16.0 — 14 de dezembro de 2026
+
+- exportações Moodle XML e GIFT, H5P e SCORM geradas inteiramente no navegador;
+- plano de retomada espaçada em três momentos, com atividade equivalente e transferência;
+- manifesto portátil para o ClassPuente com objetivo, carga, tentativas e agenda;
+- vínculos contextuais com ClassAuthor, ClassTilpass, ClassPuente e Rubricas INOVALAB;
+- protocolo obrigatório de revisão humana e registro mínimo para validação empírica.
+
+## 0.15.0 — 14 de dezembro de 2026
+
+- instrução por pares em duas respostas, com diálogo centrado em evidências;
+- criação de questões pelos estudantes com gabarito, erro plausível e revisão;
+- resposta com grau de confiança para distinguir acerto seguro, acerto frágil e erro convicto;
+- editores pedagógicos, propostas humanizadas e cálculos de tempo próprios para os três formatos.
+
+## 0.14.0 — 14 de dezembro de 2026
+
+- painel de diagnóstico posterior à aplicação, sem dados pessoais de estudantes;
+- cálculo de dificuldade e discriminação do item com interpretação em linguagem docente;
+- frequência de escolha de cada distrator e identificação de erros conceituais recorrentes;
+- recomendações humanizadas de revisão do item, retomada e nova aplicação;
+- dados diagnósticos preservados no arquivo portátil do projeto.
+
 ## 0.13.0 — 14 de dezembro de 2026
 
 - modos pedagógicos explícitos “Aprender” e “Certificar”;

@@ -1,4 +1,4 @@
-import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildItemDraft, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, timeComponentCatalog, estimateTimeComponent, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml, buildUsePlan, assessUseMode } from './src/core.js';
+import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildItemDraft, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, timeComponentCatalog, estimateTimeComponent, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml, buildUsePlan, assessUseMode, analyzeItemResults, buildMoodleGift, buildH5pPackage, buildScormPackage, buildSpacingSchedule, buildClassPuenteManifest } from './src/core.js';
 
 const form = document.querySelector('#elenchos-form');
 const screens = [...document.querySelectorAll('.screen')];
@@ -17,6 +17,7 @@ let timeDetails = {};
 let timeComponents = [];
 let selectedTimeComponent = 'academicReading';
 let selectedFormat = '';
+let diagnosticChoices = [];
 
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value = '') => String(value).replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[character]);
@@ -48,7 +49,7 @@ function values() {
 }
 
 function projectSnapshot() {
-  return { schemaVersion: draftSchemaVersion, step, selectedFormat, data: values(), alternatives, instructionOverrides };
+  return { schemaVersion: draftSchemaVersion, step, selectedFormat, data: values(), alternatives, diagnosticChoices, instructionOverrides };
 }
 
 function save() {
@@ -74,6 +75,7 @@ function restore() {
   }
   selectedFormat = saved.selectedFormat;
   alternatives = saved.alternatives.length ? saved.alternatives : alternatives;
+  diagnosticChoices = saved.diagnosticChoices;
   instructionOverrides = saved.instructionOverrides;
   formatDetails = saved.data.formatDetails && typeof saved.data.formatDetails === 'object' ? saved.data.formatDetails : {};
   timeDetails = saved.data.timeDetails && typeof saved.data.timeDetails === 'object' ? saved.data.timeDetails : {};
@@ -123,6 +125,22 @@ function downloadMoodleXml() {
   toast('Arquivo Moodle XML baixado. Importe-o no Banco de questões do curso.');
 }
 
+function downloadExport(content, suffix, type) {
+  save();
+  downloadTextFile(content, projectFilename().replace(/\.json$/, suffix), type);
+}
+
+function downloadBinary(bytes, suffix, type) {
+  save();
+  const blob = new Blob([bytes], { type });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = projectFilename().replace(/\.json$/, suffix);
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
 async function openProject(file) {
   try {
     const snapshot = normalizeProjectSnapshot(JSON.parse(await file.text()));
@@ -154,7 +172,7 @@ function renderStep() {
   $('#step-help').textContent = step === 4 ? 'O rascunho fica neste navegador. Baixe o projeto para levá-lo com você.' : '';
   if (step === 2) renderFormats();
   if (step === 3) { renderFormatEditor(); renderAlternatives(); }
-  if (step === 4) { renderUsePlan(false); renderInstructions(false); }
+  if (step === 4) { renderUsePlan(false); renderDiagnosticPanel(); renderSpacingSchedule(); renderInstructions(false); }
   window.scrollTo({ top: 0, behavior: 'smooth' });
   save();
 }
@@ -242,7 +260,7 @@ function renderFormatEditor() {
 
 function renderAlternatives() {
   const format = values().selectedFormat;
-  const objectiveFormats = ['retrieval', 'multiple-choice', 'two-tier'];
+  const objectiveFormats = ['retrieval', 'multiple-choice', 'two-tier', 'confidence', 'peer-instruction'];
   $('#alternatives-block').hidden = !objectiveFormats.includes(format);
   $('#item-editor-title').textContent = objectiveFormats.includes(format) ? 'Construção da questão' : 'Construção da proposta';
   $('#alternatives').innerHTML = alternatives.map((alternative, index) => `<div class="alternative"><label class="correct-radio" title="Marcar como correta"><input type="radio" name="correctAlternative" value="${index}" ${alternative.correct ? 'checked' : ''}></label><label>Alternativa ${String.fromCharCode(65 + index)}<input data-alt-text="${index}" value="${escapeHtml(alternative.text)}"></label><label>Erro ou concepção que revela<input data-alt-misconception="${index}" value="${escapeHtml(alternative.misconception)}" ${alternative.correct ? 'disabled placeholder="Resposta correta"' : ''}></label><label>Feedback para esta escolha<textarea rows="2" data-alt-feedback="${index}" placeholder="Comente o raciocínio e indique um próximo passo.">${escapeHtml(alternative.feedback || '')}</textarea></label></div>`).join('');
@@ -285,6 +303,25 @@ function renderUsePlan(reset) {
   save();
 }
 
+function renderDiagnosticPanel() {
+  const state = values();
+  const analysis = analyzeItemResults({ total: state.diagnosticTotal, correct: state.diagnosticCorrect, upperSize: state.diagnosticUpperSize, upperCorrect: state.diagnosticUpperCorrect, lowerSize: state.diagnosticLowerSize, lowerCorrect: state.diagnosticLowerCorrect, choices: diagnosticChoices, alternatives });
+  const percentage = (value) => value === null ? '—' : `${Math.round(value * 100)}%`;
+  $('#diagnostic-alternatives').innerHTML = alternatives.map((alternative, index) => `<label>${String.fromCharCode(65 + index)} · ${escapeHtml(alternative.text || 'Alternativa sem texto')} ${alternative.correct ? '(gabarito)' : ''}<input type="number" min="0" step="1" data-diagnostic-choice="${index}" value="${diagnosticChoices[index] || 0}"></label>`).join('');
+  $('#diagnostic-results').innerHTML = `<div class="diagnostic-metrics"><span><small>Acerto / dificuldade</small><strong>${percentage(analysis.difficulty)}</strong><em>${escapeHtml(analysis.difficultyLabel)}</em></span><span><small>Discriminação</small><strong>${analysis.discrimination === null ? '—' : analysis.discrimination.toFixed(2)}</strong><em>${escapeHtml(analysis.discriminationLabel)}</em></span></div>${analysis.distractors.length ? `<div class="distractor-list"><b>Frequência dos distratores</b>${analysis.distractors.map((item) => `<span><i>${item.label}</i><span>${escapeHtml(item.text)}</span><strong>${percentage(item.frequency)}</strong></span>`).join('')}</div>` : ''}<div class="diagnostic-recommendations"><b>Leitura pedagógica</b>${analysis.recommendations.map((recommendation) => `<p>${escapeHtml(recommendation)}</p>`).join('')}</div>`;
+  document.querySelectorAll('[data-diagnostic-choice]').forEach((field) => field.addEventListener('input', () => {
+    diagnosticChoices[Number(field.dataset.diagnosticChoice)] = Math.max(0, Number(field.value) || 0);
+    renderDiagnosticPanel();
+    save();
+  }));
+}
+
+function renderSpacingSchedule() {
+  if (!form.elements.scheduleStart.value) form.elements.scheduleStart.value = new Date().toLocaleDateString('en-CA');
+  const schedule = buildSpacingSchedule(form.elements.scheduleStart.value, values().mode);
+  $('#spacing-schedule').innerHTML = schedule.map((item) => `<div><time datetime="${item.date}">${new Date(`${item.date}T12:00:00`).toLocaleDateString('pt-BR')}</time><span><b>${escapeHtml(item.label)}</b><small>${escapeHtml(item.guidance)}</small></span></div>`).join('');
+}
+
 function renderPreview() {
   const generated = buildStudentInstructions(values());
   $('#student-preview').innerHTML = `<h3>${escapeHtml(generated.title)}</h3>${generated.fields.map(([label, text]) => `<p class="preview-row"><b>${escapeHtml(label)}.</b> ${escapeHtml(text).replace(/\n/g, '<br>')}</p>`).join('')}`;
@@ -300,6 +337,8 @@ form.addEventListener('input', (event) => {
   if (event.target.name === 'stem') renderValidation();
   if (event.target.name === 'duration' && step === 2) renderTimeEstimator();
   if (['graded', 'attempts', 'bankSize', 'randomize', 'spacingPlan'].includes(event.target.name)) renderUseMode();
+  if (event.target.name?.startsWith('diagnostic')) renderDiagnosticPanel();
+  if (event.target.name === 'scheduleStart') renderSpacingSchedule();
   save();
 });
 form.querySelectorAll('[name="knowledge"]').forEach((control) => control.addEventListener('change', updateObjective));
@@ -331,6 +370,10 @@ $('#fill-use-plan').addEventListener('click', () => { renderUsePlan(true); toast
 $('#copy-button').addEventListener('click', async () => { await navigator.clipboard.writeText(previewPlainText()); toast('Instruções copiadas para colar no Moodle.'); });
 $('#print-button').addEventListener('click', () => window.print());
 $('#moodle-xml-button').addEventListener('click', downloadMoodleXml);
+$('#moodle-gift-button').addEventListener('click', () => { downloadExport(buildMoodleGift(values()), '-moodle.gift', 'text/plain'); toast('Arquivo GIFT baixado para importação no Banco de questões.'); });
+$('#h5p-button').addEventListener('click', () => { downloadBinary(buildH5pPackage(values()), '.h5p', 'application/zip'); toast('Pacote H5P baixado. Revise-o no Interlúdio antes de publicar.'); });
+$('#scorm-button').addEventListener('click', () => { downloadBinary(buildScormPackage(values()), '-scorm.zip', 'application/zip'); toast('Pacote SCORM baixado para adicionar como atividade no Moodle.'); });
+$('#puente-manifest-button').addEventListener('click', () => { downloadExport(JSON.stringify(buildClassPuenteManifest(values()), null, 2), '-classpuente.json', 'application/json'); toast('Plano de retomada baixado para o ClassPuente.'); });
 $('#open-project-button').addEventListener('click', () => $('#open-project-input').click());
 $('#open-project-input').addEventListener('change', (event) => {
   const [file] = event.target.files;
