@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 0.20.2 — 14 de dezembro de 2026
+
+- removido o endereço do curso, pois a versão atual não consulta o Moodle;
+- texto corrigido para distinguir importação local de uma futura conexão automática.
+
 ## 0.20.1 — 14 de dezembro de 2026
 
 - seleção simultânea de vários materiais para uma mesma avaliação;
