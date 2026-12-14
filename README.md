@@ -21,8 +21,7 @@ Na filosofia, *élenchos* é o método socrático de examinar o que alguém pens
 - feedback específico por alternativa, justificativa ou critério;
 - geração dos oito campos de instruções ao estudante;
 - modos Aprender e Certificar com verificações próprias;
-- diagnóstico agregado de dificuldade, discriminação e distratores;
-- retomada espaçada e registro de piloto;
+- planejamento do uso dos resultados e da retomada espaçada;
 - prévia, Moodle XML/GIFT, H5P, SCORM, cópia e impressão em PDF;
 - rascunho no navegador e projeto JSON portátil entre dispositivos.
 
@@ -83,6 +82,8 @@ ClassAuthor, ClassTilpass, Uhuu! e Rubricas ainda não importam automaticamente 
 - o protocolo de revisão humana exige conferência de alinhamento, conteúdo, linguagem e acessibilidade;
 - o registro de piloto guarda contexto, hipótese, critério de decisão e mudança realizada, sem dados pessoais;
 - os indicadores ajudam a revisar o item, mas não substituem análise docente nem constituem, por si sós, validação científica do produto.
+
+O ClassElenchos não recebe resultados, respostas nem notas. A aplicação e o registro acontecem no Moodle ou no SIGAA; o ClassGradus atua na camada avaliativa e o ClassSaga produz relatórios a partir dessas fontes oficiais.
 
 ## Continuidade
 

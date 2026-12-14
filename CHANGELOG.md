@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 0.17.0 — 14 de dezembro de 2026
+
+- escopo corrigido: ClassElenchos planeja e exporta, sem receber resultados ou notas;
+- painel de resultados pós-aplicação removido do planejador;
+- revisão posterior passa a ser planejada como decisão docente, não executada no aplicativo;
+- guia antecipado explica o que cada formato pode revelar, como a evidência aparece, como analisar e quais conclusões evitar;
+- Moodle e SIGAA definidos como ambientes de aplicação e fontes dos resultados;
+- ClassGradus situado na camada avaliativa e ClassSaga na camada de relatórios.
+
 ## 0.16.1 — 14 de dezembro de 2026
 
 - documentação reconciliada com os 17 formatos e as exportações já disponíveis;

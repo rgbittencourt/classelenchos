@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildFeedback, buildItemDraft, humanizeText, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, estimateTimeComponent, parseAvailableMinutes, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml, buildUsePlan, assessUseMode, analyzeItemResults, buildMoodleGift, buildH5pPackage, buildScormPackage, buildSpacingSchedule, buildClassPuenteManifest } from '../src/core.js';
+import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildFeedback, buildItemDraft, humanizeText, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, estimateTimeComponent, parseAvailableMinutes, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml, buildUsePlan, assessUseMode, buildMoodleGift, buildH5pPackage, buildScormPackage, buildSpacingSchedule, buildClassPuenteManifest, buildInterpretationGuide } from '../src/core.js';
 
 test('infere o nível de Bloom a partir do verbo do objetivo', () => {
   assert.deepEqual(inferObjective('Argumentar com base em evidências'), { verb: 'argumentar', bloom: 'Avaliar' });
@@ -258,20 +258,20 @@ test('distingue os requisitos dos modos aprender e certificar', () => {
   assert.ok(certification.checks.every((check) => check.ok));
 });
 
-test('calcula dificuldade, discriminação e funcionamento dos distratores', () => {
-  const analysis = analyzeItemResults({ total: 40, correct: 24, upperSize: 10, upperCorrect: 9, lowerSize: 10, lowerCorrect: 3, choices: [24, 12, 4], alternatives: [{ text: 'Certa', correct: true }, { text: 'Erro frequente', misconception: 'Confunde correlação com causalidade' }, { text: 'Erro raro' }] });
-  assert.equal(analysis.difficulty, .6);
-  assert.ok(Math.abs(analysis.discrimination - .6) < Number.EPSILON);
-  assert.equal(analysis.discriminationLabel, 'boa');
-  assert.equal(analysis.distractors[0].frequency, .3);
-  assert.match(analysis.recommendations.join(' '), /correlação com causalidade/i);
+test('explica antecipadamente o que a múltipla escolha pode revelar', () => {
+  const guide = buildInterpretationGuide({ selectedFormat: 'multiple-choice', objective: 'analisar evidências', alternatives: [{ correct: true }, { correct: false, misconception: 'Confunde correlação com causalidade' }] });
+  assert.match(guide.reveals, /raciocínio/);
+  assert.ok(guide.analysis.some((item) => /frequência/.test(item)));
+  assert.match(guide.misconceptions.join(' '), /correlação com causalidade/);
+  assert.match(guide.limit, /não comprova aprendizagem/);
 });
 
-test('orienta revisão quando o item discrimina pouco', () => {
-  const analysis = analyzeItemResults({ total: 20, correct: 10, upperSize: 5, upperCorrect: 3, lowerSize: 5, lowerCorrect: 3, choices: [10, 10], alternatives: [{ correct: true }, { correct: false }] });
-  assert.equal(analysis.discriminationLabel, 'revisar');
-  assert.match(analysis.recommendations.join(' '), /Revise enunciado/);
+test('orienta leitura diferente para confiança, discursiva e instrução por pares', () => {
+  assert.match(buildInterpretationGuide({ selectedFormat: 'confidence' }).analysis.join(' '), /alta confiança/);
+  assert.match(buildInterpretationGuide({ selectedFormat: 'discursive' }).evidence, /rubrica/);
+  assert.match(buildInterpretationGuide({ selectedFormat: 'peer-instruction' }).evidence, /duas respostas/);
 });
+
 
 function pickTime(value) {
   return { eia: value.eia, ela: value.ela, total: value.total };

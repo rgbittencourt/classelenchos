@@ -9,13 +9,12 @@ A próxima frente de desenvolvimento será uma biblioteca de itens mantida no pr
 - histórico de versões de cada item;
 - duplicação e reutilização;
 - agrupamento por disciplina, objetivo de aprendizagem e nível da Taxonomia de Bloom;
-- comparação entre aplicações do mesmo item;
 - identificação dos itens que já foram pilotados;
 - situação editorial explícita: `rascunho`, `revisado`, `pilotado` ou `validado`.
 
-### Limite pedagógico
+### Limite de responsabilidade
 
-A comparação entre aplicações, dentro do ClassElenchos, servirá para examinar e aperfeiçoar um item. Ela não deverá se transformar em acompanhamento longitudinal de turmas ou estudantes.
+O ClassElenchos guarda o projeto e o histórico editorial do item, mas não recebe respostas, resultados ou notas. A atividade é aplicada ou registrada no Moodle ou no SIGAA. O ClassGradus atua na camada avaliativa e o ClassSaga produz comparações e relatórios a partir dessas fontes oficiais.
 
 ## Responsabilidade do ClassSaga — relatórios longitudinais
 
@@ -26,6 +25,7 @@ Não implementar no ClassElenchos. O ClassSaga deverá concentrar:
 - mapa de objetivos com maior dificuldade;
 - histórico longitudinal do funcionamento dos distratores;
 - comparação entre primeira tentativa e nova tentativa;
+- comparação entre aplicações e versões do mesmo item;
 - relatório pedagógico exportável.
 
 ## Adiado — versão futura com servidor

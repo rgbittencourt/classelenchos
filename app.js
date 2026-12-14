@@ -1,4 +1,4 @@
-import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildItemDraft, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, timeComponentCatalog, estimateTimeComponent, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml, buildUsePlan, assessUseMode, analyzeItemResults, buildMoodleGift, buildH5pPackage, buildScormPackage, buildSpacingSchedule, buildClassPuenteManifest } from './src/core.js';
+import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildItemDraft, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, timeComponentCatalog, estimateTimeComponent, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml, buildUsePlan, assessUseMode, buildMoodleGift, buildH5pPackage, buildScormPackage, buildSpacingSchedule, buildClassPuenteManifest, buildInterpretationGuide } from './src/core.js';
 
 const form = document.querySelector('#elenchos-form');
 const screens = [...document.querySelectorAll('.screen')];
@@ -17,7 +17,6 @@ let timeDetails = {};
 let timeComponents = [];
 let selectedTimeComponent = 'academicReading';
 let selectedFormat = '';
-let diagnosticChoices = [];
 
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value = '') => String(value).replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[character]);
@@ -49,7 +48,7 @@ function values() {
 }
 
 function projectSnapshot() {
-  return { schemaVersion: draftSchemaVersion, step, selectedFormat, data: values(), alternatives, diagnosticChoices, instructionOverrides };
+  return { schemaVersion: draftSchemaVersion, step, selectedFormat, data: values(), alternatives, instructionOverrides };
 }
 
 function save() {
@@ -75,7 +74,6 @@ function restore() {
   }
   selectedFormat = saved.selectedFormat;
   alternatives = saved.alternatives.length ? saved.alternatives : alternatives;
-  diagnosticChoices = saved.diagnosticChoices;
   instructionOverrides = saved.instructionOverrides;
   formatDetails = saved.data.formatDetails && typeof saved.data.formatDetails === 'object' ? saved.data.formatDetails : {};
   timeDetails = saved.data.timeDetails && typeof saved.data.timeDetails === 'object' ? saved.data.timeDetails : {};
@@ -172,7 +170,7 @@ function renderStep() {
   $('#step-help').textContent = step === 4 ? 'O rascunho fica neste navegador. Baixe o projeto para levá-lo com você.' : '';
   if (step === 2) renderFormats();
   if (step === 3) { renderFormatEditor(); renderAlternatives(); }
-  if (step === 4) { renderUsePlan(false); renderDiagnosticPanel(); renderSpacingSchedule(); renderInstructions(false); }
+  if (step === 4) { renderUsePlan(false); renderInterpretationGuide(); renderSpacingSchedule(); renderInstructions(false); }
   window.scrollTo({ top: 0, behavior: 'smooth' });
   save();
 }
@@ -303,17 +301,9 @@ function renderUsePlan(reset) {
   save();
 }
 
-function renderDiagnosticPanel() {
-  const state = values();
-  const analysis = analyzeItemResults({ total: state.diagnosticTotal, correct: state.diagnosticCorrect, upperSize: state.diagnosticUpperSize, upperCorrect: state.diagnosticUpperCorrect, lowerSize: state.diagnosticLowerSize, lowerCorrect: state.diagnosticLowerCorrect, choices: diagnosticChoices, alternatives });
-  const percentage = (value) => value === null ? '—' : `${Math.round(value * 100)}%`;
-  $('#diagnostic-alternatives').innerHTML = alternatives.map((alternative, index) => `<label>${String.fromCharCode(65 + index)} · ${escapeHtml(alternative.text || 'Alternativa sem texto')} ${alternative.correct ? '(gabarito)' : ''}<input type="number" min="0" step="1" data-diagnostic-choice="${index}" value="${diagnosticChoices[index] || 0}"></label>`).join('');
-  $('#diagnostic-results').innerHTML = `<div class="diagnostic-metrics"><span><small>Acerto / dificuldade</small><strong>${percentage(analysis.difficulty)}</strong><em>${escapeHtml(analysis.difficultyLabel)}</em></span><span><small>Discriminação</small><strong>${analysis.discrimination === null ? '—' : analysis.discrimination.toFixed(2)}</strong><em>${escapeHtml(analysis.discriminationLabel)}</em></span></div>${analysis.distractors.length ? `<div class="distractor-list"><b>Frequência dos distratores</b>${analysis.distractors.map((item) => `<span><i>${item.label}</i><span>${escapeHtml(item.text)}</span><strong>${percentage(item.frequency)}</strong></span>`).join('')}</div>` : ''}<div class="diagnostic-recommendations"><b>Leitura pedagógica</b>${analysis.recommendations.map((recommendation) => `<p>${escapeHtml(recommendation)}</p>`).join('')}</div>`;
-  document.querySelectorAll('[data-diagnostic-choice]').forEach((field) => field.addEventListener('input', () => {
-    diagnosticChoices[Number(field.dataset.diagnosticChoice)] = Math.max(0, Number(field.value) || 0);
-    renderDiagnosticPanel();
-    save();
-  }));
+function renderInterpretationGuide() {
+  const guide = buildInterpretationGuide(values());
+  $('#interpretation-guide').innerHTML = `<div class="interpretation-grid"><section><small>O que pode revelar</small><p>${escapeHtml(guide.reveals)}</p></section><section><small>Como a evidência aparece</small><p>${escapeHtml(guide.evidence)}</p></section></div><div class="interpretation-analysis"><b>Como o professor pode analisar</b><ol>${guide.analysis.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ol></div>${guide.misconceptions.length ? `<div class="planned-misconceptions"><b>Leitura planejada dos distratores</b>${guide.misconceptions.map((item) => `<span>${escapeHtml(item)}</span>`).join('')}</div>` : ''}<div class="interpretation-limit"><b>Cuidado com a conclusão</b><span>${escapeHtml(guide.limit)}</span></div>`;
 }
 
 function renderSpacingSchedule() {
@@ -337,7 +327,6 @@ form.addEventListener('input', (event) => {
   if (event.target.name === 'stem') renderValidation();
   if (event.target.name === 'duration' && step === 2) renderTimeEstimator();
   if (['graded', 'attempts', 'bankSize', 'randomize', 'spacingPlan'].includes(event.target.name)) renderUseMode();
-  if (event.target.name?.startsWith('diagnostic')) renderDiagnosticPanel();
   if (event.target.name === 'scheduleStart') renderSpacingSchedule();
   save();
 });

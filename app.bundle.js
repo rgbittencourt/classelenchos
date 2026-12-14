@@ -59,35 +59,8 @@ function normalizeProjectSnapshot(snapshot = {}) {
     selectedFormat,
     data: { ...snapshot.data, selectedFormat },
     alternatives: Array.isArray(snapshot.alternatives) ? snapshot.alternatives.map((alternative) => ({ ...alternative, feedback: typeof alternative.feedback === 'string' ? alternative.feedback : '' })) : [],
-    diagnosticChoices: Array.isArray(snapshot.diagnosticChoices) ? snapshot.diagnosticChoices.map((value) => Math.max(0, Number(value) || 0)) : [],
     instructionOverrides: snapshot.instructionOverrides && typeof snapshot.instructionOverrides === 'object' && !Array.isArray(snapshot.instructionOverrides) ? snapshot.instructionOverrides : {}
   };
-}
-
-function analyzeItemResults(state = {}) {
-  const total = Math.max(0, Number(state.total) || 0);
-  const correct = Math.min(total, Math.max(0, Number(state.correct) || 0));
-  const upperSize = Math.max(0, Number(state.upperSize) || 0);
-  const lowerSize = Math.max(0, Number(state.lowerSize) || 0);
-  const upperCorrect = Math.min(upperSize, Math.max(0, Number(state.upperCorrect) || 0));
-  const lowerCorrect = Math.min(lowerSize, Math.max(0, Number(state.lowerCorrect) || 0));
-  const difficulty = total ? correct / total : null;
-  const discrimination = upperSize && lowerSize ? (upperCorrect / upperSize) - (lowerCorrect / lowerSize) : null;
-  const difficultyLabel = difficulty === null ? 'aguardando dados' : difficulty < .3 ? 'difícil' : difficulty > .8 ? 'fácil' : 'adequada';
-  const discriminationLabel = discrimination === null ? 'aguardando dados' : discrimination >= .3 ? 'boa' : discrimination >= .2 ? 'moderada' : 'revisar';
-  const alternatives = Array.isArray(state.alternatives) ? state.alternatives : [];
-  const choices = Array.isArray(state.choices) ? state.choices : [];
-  const distractors = alternatives.map((alternative, index) => ({ index, label: String.fromCharCode(65 + index), text: alternative.text || `Alternativa ${String.fromCharCode(65 + index)}`, misconception: alternative.misconception || '', correct: Boolean(alternative.correct), count: Math.max(0, Number(choices[index]) || 0), frequency: total ? Math.max(0, Number(choices[index]) || 0) / total : null })).filter((alternative) => !alternative.correct);
-  const recommendations = [];
-  if (!total) recommendations.push('Informe resultados agregados para transformar as respostas em decisões pedagógicas.');
-  if (difficulty !== null && difficulty < .3) recommendations.push('O item foi difícil para a turma. Retome o conceito com outro exemplo antes de uma nova tentativa.');
-  if (difficulty !== null && difficulty > .8) recommendations.push('O item foi fácil para a turma. Preserve-o para recuperação ou aumente a exigência cognitiva na próxima aplicação.');
-  if (discrimination !== null && discrimination < .2) recommendations.push('O item pouco distinguiu níveis de domínio. Revise enunciado, gabarito e pistas involuntárias antes de reutilizá-lo.');
-  distractors.filter((item) => item.frequency === 0).forEach((item) => recommendations.push(`O distrator ${item.label} não foi escolhido. Torne-o plausível ou retire-o.`));
-  const frequentWrong = distractors.filter((item) => item.count > 0).sort((a, b) => b.count - a.count)[0];
-  if (frequentWrong && frequentWrong.frequency >= .2) recommendations.push(`A alternativa ${frequentWrong.label} concentrou um erro relevante${frequentWrong.misconception ? `: ${sentence(frequentWrong.misconception)}` : ''}. Planeje uma retomada que confronte esse raciocínio com evidências.`);
-  if (total && !recommendations.length) recommendations.push('O item apresentou funcionamento consistente. Registre o resultado e compare-o com uma questão equivalente na retomada.');
-  return { total, correct, difficulty, difficultyLabel, discrimination, discriminationLabel, distractors, recommendations };
 }
 
 function inferObjective(text = '') {
@@ -360,6 +333,31 @@ function buildUsePlan(state = {}) {
   };
 }
 
+function buildInterpretationGuide(state = {}) {
+  const formatId = state.selectedFormat || 'multiple-choice';
+  const objective = sentence(state.objective || 'demonstrar o objetivo de aprendizagem');
+  const common = { purpose: `Este exercício foi planejado para observar se o estudante consegue ${objective}.`, limit: 'Um resultado isolado não comprova aprendizagem, esforço, atenção ou capacidade. Considere o contexto, as oportunidades de aprender e outras evidências.' };
+  const guides = {
+    retrieval: { reveals: 'Mostra quais ideias o estudante consegue recuperar sem consultar e quais ainda dependem de apoio.', evidence: 'Observe acertos em perguntas equivalentes e se a recuperação melhora depois de intervalos, não a velocidade.', analysis: ['Agrupe erros pelo conceito que não foi recuperado.', 'Compare tentativas espaçadas, sem repetir literalmente a pergunta.', 'Retome a ideia antes de aumentar a dificuldade.'] },
+    'multiple-choice': { reveals: 'Mostra qual raciocínio parece mais plausível ao estudante entre alternativas previamente planejadas.', evidence: 'A alternativa correta indica reconhecimento da melhor explicação; cada distrator deve representar uma concepção ou erro específico.', analysis: ['Calcule a frequência de escolha de cada alternativa.', 'Relacione o distrator mais frequente à concepção registrada.', 'Confira se algum distrator nunca é escolhido ou se o gabarito contém pistas.', 'Peça justificativa ou use outra evidência antes de concluir que houve domínio.'] },
+    'two-tier': { reveals: 'Distingue uma resposta correta sustentada por boa razão de um acerto sem justificativa consistente.', evidence: 'Examine a combinação entre resposta e razão, não apenas o primeiro nível.', analysis: ['Não trate todo acerto como compreensão consolidada.', 'Agrupe as justificativas pela concepção que revelam.', 'Planeje feedback diferente para cada combinação de resposta e razão.'] },
+    'true-false': { reveals: 'Mostra o julgamento do estudante e, principalmente, a razão usada para sustentá-lo.', evidence: 'O verdadeiro ou falso sozinho tem alta chance de acerto casual; a evidência está na justificativa e nas condições reconhecidas.', analysis: ['Separe julgamento e justificativa.', 'Procure generalizações, exceções ignoradas e uso de evidências.', 'Não certifique compreensão apenas pela marcação correta.'] },
+    'fill-blanks': { reveals: 'Mostra recuperação de um termo ou relação essencial no contexto oferecido.', evidence: 'Considere sinônimos e variantes que preservem o significado; grafia não deve ser confundida automaticamente com conceito.', analysis: ['Agrupe variantes equivalentes antes de contar erros.', 'Verifique se o contexto admite mais de uma resposta defensável.', 'Use outra questão quando precisar avaliar explicação ou transferência.'] },
+    matching: { reveals: 'Mostra se o estudante reconhece relações entre conceitos, descrições ou etapas.', evidence: 'Observe padrões de troca entre pares, não apenas a pontuação total.', analysis: ['Identifique quais relações foram confundidas.', 'Verifique se as opções são homogêneas e plausíveis.', 'Peça explicação de uma relação quando precisar de evidência mais profunda.'] },
+    confidence: { reveals: 'Distingue acerto seguro, acerto incerto, erro reconhecido e erro sustentado com alta confiança.', evidence: 'Cruze correção e confiança; confiança não vale ponto e não deve ser tratada como traço pessoal.', analysis: ['Priorize erros com alta confiança para retomada conceitual.', 'Use acertos com baixa confiança para consolidar a justificativa.', 'Compare a calibração ao longo do tempo, sem premiar autoconfiança.'] },
+    'peer-instruction': { reveals: 'Mostra o raciocínio inicial, a influência do diálogo com evidências e o que mudou na segunda resposta.', evidence: 'Compare as duas respostas e a justificativa; a mudança de letra, sozinha, não demonstra aprendizagem.', analysis: ['Observe quais razões circularam entre os pares.', 'Diferencie mudança fundamentada de simples concordância.', 'Se a turma continuar dividida, retome o conceito antes de avançar.'] },
+    discursive: { reveals: 'Mostra como o estudante organiza ideias, usa evidências e sustenta uma conclusão segundo critérios públicos.', evidence: 'Analise cada critério da rubrica separadamente e registre evidências concretas no texto.', analysis: ['Evite reduzir a análise ao tamanho ou à fluência.', 'Compare padrões por critério, não apenas notas totais.', 'Use dificuldades recorrentes para planejar feedback.'] },
+    case: { reveals: 'Mostra se o estudante transfere conceitos para uma situação e justifica uma decisão considerando consequências.', evidence: 'Procure seleção de dados relevantes, aplicação de critérios, justificativa e antecipação de efeitos.', analysis: ['Separe conclusão e qualidade do raciocínio.', 'Aceite caminhos diferentes quando forem defensáveis.', 'Retome o conceito quando a decisão se apoiar em pressupostos frágeis.'] },
+    forum: { reveals: 'Mostra como o estudante argumenta, examina pressupostos, responde a objeções e modifica uma posição.', evidence: 'Observe a qualidade das razões, perguntas e réplicas; quantidade de mensagens não equivale a qualidade.', analysis: ['Identifique argumentos que avançaram após o diálogo.', 'Observe perguntas que revelaram pressupostos.', 'Não use frequência de participação isoladamente como medida de aprendizagem.'] },
+    peer: { reveals: 'Mostra como o estudante reconhece qualidade em um trabalho e aplica critérios para sugerir melhorias.', evidence: 'Compare o feedback produzido com os critérios e com exemplos de calibração.', analysis: ['Verifique se a devolutiva cita evidências.', 'Diferencie opinião genérica de orientação executável.', 'Use divergências para recalibrar os critérios.'] },
+    'student-questions': { reveals: 'Mostra se o estudante compreende o objetivo a ponto de criar pergunta, resposta defensável e erro plausível.', evidence: 'Analise alinhamento, clareza, gabarito, justificativa e qualidade do distrator.', analysis: ['Teste se outra pessoa entende a pergunta.', 'Examine o que o distrator revela.', 'Revise a questão antes de incorporá-la a um banco.'] },
+  };
+  const fallback = { reveals: 'Mostra uma evidência parcial do objetivo, conforme a produção e os critérios apresentados.', evidence: 'Examine o processo e o produto com critérios explícitos, procurando padrões e não apenas um total.', analysis: ['Agrupe respostas por tipo de raciocínio.', 'Compare o que aparece com a evidência prevista.', 'Use outra evidência antes de decisões de alto impacto.'] };
+  const guide = guides[formatId] || fallback;
+  const misconceptions = (state.alternatives || []).filter((item) => !item.correct && item.misconception?.trim()).map((item, index) => `${String.fromCharCode(65 + index)}: ${item.misconception.trim()}`);
+  return { ...common, ...guide, misconceptions };
+}
+
 function reviewHumanization(text = '') {
   const findings = [];
   if (/\bdeverá|proceda|realize a elaboração\b/i.test(text)) findings.push('Troque comandos burocráticos por verbos diretos.');
@@ -531,7 +529,6 @@ let timeDetails = {};
 let timeComponents = [];
 let selectedTimeComponent = 'academicReading';
 let selectedFormat = '';
-let diagnosticChoices = [];
 
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value = '') => String(value).replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[character]);
@@ -563,7 +560,7 @@ function values() {
 }
 
 function projectSnapshot() {
-  return { schemaVersion: draftSchemaVersion, step, selectedFormat, data: values(), alternatives, diagnosticChoices, instructionOverrides };
+  return { schemaVersion: draftSchemaVersion, step, selectedFormat, data: values(), alternatives, instructionOverrides };
 }
 
 function save() {
@@ -589,7 +586,6 @@ function restore() {
   }
   selectedFormat = saved.selectedFormat;
   alternatives = saved.alternatives.length ? saved.alternatives : alternatives;
-  diagnosticChoices = saved.diagnosticChoices;
   instructionOverrides = saved.instructionOverrides;
   formatDetails = saved.data.formatDetails && typeof saved.data.formatDetails === 'object' ? saved.data.formatDetails : {};
   timeDetails = saved.data.timeDetails && typeof saved.data.timeDetails === 'object' ? saved.data.timeDetails : {};
@@ -686,7 +682,7 @@ function renderStep() {
   $('#step-help').textContent = step === 4 ? 'O rascunho fica neste navegador. Baixe o projeto para levá-lo com você.' : '';
   if (step === 2) renderFormats();
   if (step === 3) { renderFormatEditor(); renderAlternatives(); }
-  if (step === 4) { renderUsePlan(false); renderDiagnosticPanel(); renderSpacingSchedule(); renderInstructions(false); }
+  if (step === 4) { renderUsePlan(false); renderInterpretationGuide(); renderSpacingSchedule(); renderInstructions(false); }
   window.scrollTo({ top: 0, behavior: 'smooth' });
   save();
 }
@@ -817,17 +813,9 @@ function renderUsePlan(reset) {
   save();
 }
 
-function renderDiagnosticPanel() {
-  const state = values();
-  const analysis = analyzeItemResults({ total: state.diagnosticTotal, correct: state.diagnosticCorrect, upperSize: state.diagnosticUpperSize, upperCorrect: state.diagnosticUpperCorrect, lowerSize: state.diagnosticLowerSize, lowerCorrect: state.diagnosticLowerCorrect, choices: diagnosticChoices, alternatives });
-  const percentage = (value) => value === null ? '—' : `${Math.round(value * 100)}%`;
-  $('#diagnostic-alternatives').innerHTML = alternatives.map((alternative, index) => `<label>${String.fromCharCode(65 + index)} · ${escapeHtml(alternative.text || 'Alternativa sem texto')} ${alternative.correct ? '(gabarito)' : ''}<input type="number" min="0" step="1" data-diagnostic-choice="${index}" value="${diagnosticChoices[index] || 0}"></label>`).join('');
-  $('#diagnostic-results').innerHTML = `<div class="diagnostic-metrics"><span><small>Acerto / dificuldade</small><strong>${percentage(analysis.difficulty)}</strong><em>${escapeHtml(analysis.difficultyLabel)}</em></span><span><small>Discriminação</small><strong>${analysis.discrimination === null ? '—' : analysis.discrimination.toFixed(2)}</strong><em>${escapeHtml(analysis.discriminationLabel)}</em></span></div>${analysis.distractors.length ? `<div class="distractor-list"><b>Frequência dos distratores</b>${analysis.distractors.map((item) => `<span><i>${item.label}</i><span>${escapeHtml(item.text)}</span><strong>${percentage(item.frequency)}</strong></span>`).join('')}</div>` : ''}<div class="diagnostic-recommendations"><b>Leitura pedagógica</b>${analysis.recommendations.map((recommendation) => `<p>${escapeHtml(recommendation)}</p>`).join('')}</div>`;
-  document.querySelectorAll('[data-diagnostic-choice]').forEach((field) => field.addEventListener('input', () => {
-    diagnosticChoices[Number(field.dataset.diagnosticChoice)] = Math.max(0, Number(field.value) || 0);
-    renderDiagnosticPanel();
-    save();
-  }));
+function renderInterpretationGuide() {
+  const guide = buildInterpretationGuide(values());
+  $('#interpretation-guide').innerHTML = `<div class="interpretation-grid"><section><small>O que pode revelar</small><p>${escapeHtml(guide.reveals)}</p></section><section><small>Como a evidência aparece</small><p>${escapeHtml(guide.evidence)}</p></section></div><div class="interpretation-analysis"><b>Como o professor pode analisar</b><ol>${guide.analysis.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ol></div>${guide.misconceptions.length ? `<div class="planned-misconceptions"><b>Leitura planejada dos distratores</b>${guide.misconceptions.map((item) => `<span>${escapeHtml(item)}</span>`).join('')}</div>` : ''}<div class="interpretation-limit"><b>Cuidado com a conclusão</b><span>${escapeHtml(guide.limit)}</span></div>`;
 }
 
 function renderSpacingSchedule() {
@@ -851,7 +839,6 @@ form.addEventListener('input', (event) => {
   if (event.target.name === 'stem') renderValidation();
   if (event.target.name === 'duration' && step === 2) renderTimeEstimator();
   if (['graded', 'attempts', 'bankSize', 'randomize', 'spacingPlan'].includes(event.target.name)) renderUseMode();
-  if (event.target.name?.startsWith('diagnostic')) renderDiagnosticPanel();
   if (event.target.name === 'scheduleStart') renderSpacingSchedule();
   save();
 });
