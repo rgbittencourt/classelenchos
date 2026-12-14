@@ -12,6 +12,7 @@ test('serviço aceita tema e tópicos sem alegar alinhamento ao material', () =>
   assert.match(buildPrompt(titleOnly), /profundidade, vocabulário e gabarito precisam ser conferidos/);
 });
 test('serviço limita o conjunto a vinte questões', () => assert.match(validateRequest({ ...valid, count: 21 }), /1 e 20/));
+test('prompt identifica conteúdo vindo do ClassAcervo', () => assert.match(buildPrompt({ ...valid, sourceMode: 'acervo' }), /selecionado no ClassAcervo/));
 test('prompt exige até cinco alternativas e feedback por distrator', () => {
   const prompt = buildPrompt(valid);
   assert.match(prompt, /entre 2 e 5 alternativas/);
