@@ -1,4 +1,4 @@
-import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildItemDraft, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, timeComponentCatalog, estimateTimeComponent, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml, buildUsePlan, assessUseMode, buildMoodleGift, buildH5pPackage, buildScormPackage, buildSpacingSchedule, buildClassPuenteManifest, buildInterpretationGuide } from './src/core.js';
+import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildItemDraft, buildQuestionSet, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, timeComponentCatalog, estimateTimeComponent, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml, buildUsePlan, assessUseMode, buildMoodleGift, buildH5pPackage, buildScormPackage, buildSpacingSchedule, buildClassPuenteManifest, buildInterpretationGuide } from './src/core.js';
 
 const form = document.querySelector('#elenchos-form');
 const screens = [...document.querySelectorAll('.screen')];
@@ -6,11 +6,9 @@ const stepButtons = [...document.querySelectorAll('.steps button')];
 const storageKey = 'classelenchos:draft:v1';
 const draftSchemaVersion = 2;
 let step = 1;
-let alternatives = [
-  { text: 'Ana', correct: false, misconception: 'Confunde familiaridade com domínio', feedback: 'Sua escolha sugere que reler várias vezes garante retenção. Compare a sensação de familiaridade com a capacidade de recuperar a informação depois de um intervalo.' },
-  { text: 'Bia', correct: true, misconception: '', feedback: 'Sua escolha identifica a prática de recuperação. Agora explique por que tentar lembrar sem consultar fortalece a retenção no longo prazo.' },
-  { text: 'As duas igualmente', correct: false, misconception: 'Acredita que apenas o tempo de estudo importa', feedback: 'As duas estudaram pelo mesmo tempo, mas fizeram operações mentais diferentes. Observe qual delas precisou recuperar ativamente a informação.' }
-];
+let alternatives = [];
+let questionItems = [];
+let currentQuestionIndex = 0;
 let instructionOverrides = {};
 let formatDetails = {};
 let timeDetails = {};
@@ -44,11 +42,41 @@ function values() {
   const timeSummary = currentTimeSummary();
   data.estimatedTime = timeSummary.total;
   data.estimatedTimeLabel = timeSummary.label;
+  data.questions = questionItems;
   return { ...data, ...instructionOverrides };
 }
 
 function projectSnapshot() {
-  return { schemaVersion: draftSchemaVersion, step, selectedFormat, data: values(), alternatives, instructionOverrides };
+  captureCurrentQuestion();
+  return { schemaVersion: draftSchemaVersion, step, selectedFormat, data: values(), alternatives, questions: questionItems, currentQuestionIndex, instructionOverrides };
+}
+
+function captureCurrentQuestion() {
+  if (!form?.elements?.activityTitle) return;
+  const item = { id: questionItems[currentQuestionIndex]?.id || `item-${Date.now()}`, title: form.elements.activityTitle.value, stem: form.elements.stem.value, alternatives: structuredClone(alternatives), wrongFeedback: form.elements.wrongFeedback.value, correctFeedback: form.elements.correctFeedback.value, formatDetails: structuredClone(formatDetails) };
+  if (questionItems.length) questionItems[currentQuestionIndex] = item;
+}
+
+function loadQuestion(index, shouldCapture = true) {
+  if (shouldCapture) captureCurrentQuestion();
+  currentQuestionIndex = Math.max(0, Math.min(index, questionItems.length - 1));
+  const item = questionItems[currentQuestionIndex];
+  if (!item) return;
+  form.elements.activityTitle.value = item.title || `Questão ${currentQuestionIndex + 1}`;
+  form.elements.stem.value = item.stem || '';
+  form.elements.wrongFeedback.value = item.wrongFeedback || '';
+  form.elements.correctFeedback.value = item.correctFeedback || '';
+  alternatives = structuredClone(item.alternatives || []);
+  formatDetails = structuredClone(item.formatDetails || {});
+  renderQuestionNavigator();
+  renderFormatEditor();
+  renderAlternatives();
+  save();
+}
+
+function renderQuestionNavigator() {
+  $('#question-navigator').innerHTML = questionItems.map((item, index) => `<button type="button" class="${index === currentQuestionIndex ? 'active' : ''}" data-question-index="${index}" aria-label="Editar questão ${index + 1}" title="${escapeHtml(item.title || `Questão ${index + 1}`)}">${index + 1}</button>`).join('');
+  document.querySelectorAll('[data-question-index]').forEach((button) => button.addEventListener('click', () => loadQuestion(Number(button.dataset.questionIndex))));
 }
 
 function save() {
@@ -74,6 +102,8 @@ function restore() {
   }
   selectedFormat = saved.selectedFormat;
   alternatives = saved.alternatives.length ? saved.alternatives : alternatives;
+  questionItems = Array.isArray(saved.questions) ? saved.questions : [];
+  currentQuestionIndex = questionItems.length ? Math.min(questionItems.length - 1, Math.max(0, Number(saved.currentQuestionIndex) || 0)) : 0;
   instructionOverrides = saved.instructionOverrides;
   formatDetails = saved.data.formatDetails && typeof saved.data.formatDetails === 'object' ? saved.data.formatDetails : {};
   timeDetails = saved.data.timeDetails && typeof saved.data.timeDetails === 'object' ? saved.data.timeDetails : {};
@@ -86,6 +116,15 @@ function restore() {
     });
   });
   step = Math.min(4, Math.max(1, Number(saved.step) || 1));
+  if (questionItems.length) {
+    const item = questionItems[currentQuestionIndex];
+    form.elements.activityTitle.value = item.title || '';
+    form.elements.stem.value = item.stem || '';
+    form.elements.wrongFeedback.value = item.wrongFeedback || '';
+    form.elements.correctFeedback.value = item.correctFeedback || '';
+    alternatives = structuredClone(item.alternatives || []);
+    formatDetails = structuredClone(item.formatDetails || {});
+  }
 }
 
 function projectFilename() {
@@ -169,7 +208,7 @@ function renderStep() {
   $('#next-button').textContent = labels[step - 1];
   $('#step-help').textContent = step === 4 ? 'O rascunho fica neste navegador. Baixe o projeto para levá-lo com você.' : '';
   if (step === 2) renderFormats();
-  if (step === 3) { renderFormatEditor(); renderAlternatives(); }
+  if (step === 3) { renderQuestionNavigator(); renderFormatEditor(); renderAlternatives(); }
   if (step === 4) { renderUsePlan(false); renderInterpretationGuide(); renderSpacingSchedule(); renderInstructions(false); }
   window.scrollTo({ top: 0, behavior: 'smooth' });
   save();
@@ -342,13 +381,27 @@ form.elements.bloom.addEventListener('change', () => form.elements.bloom.dataset
 stepButtons.forEach((button) => button.addEventListener('click', () => { step = Number(button.dataset.step); renderStep(); }));
 $('#back-button').addEventListener('click', () => { step = Math.max(1, step - 1); renderStep(); });
 $('#next-button').addEventListener('click', () => { if (step < 4) { step += 1; renderStep(); } else downloadProject(); });
-$('#add-alternative').addEventListener('click', () => { if (alternatives.length >= 4) return toast('Use três ou quatro alternativas, conforme a recomendação técnica.'); alternatives.push({ text: '', correct: false, misconception: '', feedback: '' }); renderAlternatives(); });
+$('#add-alternative').addEventListener('click', () => { if (alternatives.length >= 5) return toast('O limite é de cinco alternativas. Use apenas opções plausíveis.'); alternatives.push({ text: '', correct: false, misconception: '', feedback: '' }); renderAlternatives(); });
+$('#generate-set').addEventListener('click', () => {
+  try {
+    questionItems = buildQuestionSet(values(), $('#question-count').value);
+    currentQuestionIndex = 0;
+    loadQuestion(0, false);
+    toast(`${questionItems.length} questões criadas para revisão docente.`);
+  } catch (error) {
+    toast(error.message);
+    step = 1;
+    renderStep();
+    form.elements.sourceMaterial.focus();
+  }
+});
 $('#generate-draft').addEventListener('click', () => {
   const draft = buildItemDraft(values());
   form.elements.activityTitle.value = draft.title;
   form.elements.stem.value = draft.stem;
   form.elements.wrongFeedback.value = draft.feedbackWrong;
   form.elements.correctFeedback.value = draft.feedbackCorrect;
+  if (questionItems.length) captureCurrentQuestion();
   renderValidation();
   renderFormatEditor();
   save();
