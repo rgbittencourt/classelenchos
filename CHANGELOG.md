@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 0.18.0 — 14 de dezembro de 2026
+
+- geração de conjuntos de 1 a 20 questões, com navegação e revisão individual;
+- conteúdo-base obrigatório para evitar propostas desconectadas ou inventadas;
+- variedade cognitiva entre compreensão, aplicação, concepções, comparação e transferência;
+- duas a cinco alternativas nas questões objetivas, com concepção e feedback por escolha;
+- feedback específico para as escolhas Verdadeiro e Falso;
+- exportação do conjunto completo em Moodle XML e Moodle GIFT.
+
 ## 0.17.0 — 14 de dezembro de 2026
 
 - escopo corrigido: ClassElenchos planeja e exporta, sem receber resultados ou notas;
