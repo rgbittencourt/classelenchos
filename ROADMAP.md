@@ -14,7 +14,7 @@ A próxima frente de desenvolvimento será uma biblioteca de itens mantida no pr
 
 ### Limite de responsabilidade
 
-O ClassElenchos guarda o projeto e o histórico editorial do item, mas não recebe respostas, resultados ou notas. A atividade é aplicada ou registrada no Moodle ou no SIGAA. O ClassGradus atua na camada avaliativa e o ClassSaga produz comparações e relatórios a partir dessas fontes oficiais.
+O ClassElenchos guarda o projeto e o histórico editorial do item, mas não recebe respostas, resultados ou notas. A atividade é aplicada e corrigida no Moodle, no SIGAA ou pelo professor. O ClassGradus trabalha somente com notas; o ClassSaga produz comparações e relatórios a partir das fontes oficiais.
 
 ## Responsabilidade do ClassSaga — relatórios longitudinais
 

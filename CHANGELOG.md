@@ -7,7 +7,7 @@
 - revisão posterior passa a ser planejada como decisão docente, não executada no aplicativo;
 - guia antecipado explica o que cada formato pode revelar, como a evidência aparece, como analisar e quais conclusões evitar;
 - Moodle e SIGAA definidos como ambientes de aplicação e fontes dos resultados;
-- ClassGradus situado na camada avaliativa e ClassSaga na camada de relatórios.
+- ClassGradus explicitamente restrito a notas e ClassSaga responsável pela análise concretizada e pelos relatórios.
 
 ## 0.16.1 — 14 de dezembro de 2026
 
