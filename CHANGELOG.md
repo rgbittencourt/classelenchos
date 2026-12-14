@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 0.7.1 — 14 de dezembro de 2026
+
+- preserva o formato pedagógico escolhido ao reabrir diretamente qualquer etapa;
+- impede que recarregar a etapa final altere silenciosamente o tempo e as instruções.
+
 ## 0.7.0 — 14 de dezembro de 2026
 
 - substitui códigos 0/1 por escolhas claras de Sim ou Não;

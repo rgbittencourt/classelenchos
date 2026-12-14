@@ -257,13 +257,14 @@ let formatDetails = {};
 let timeDetails = {};
 let timeComponents = [];
 let selectedTimeComponent = 'academicReading';
+let selectedFormat = '';
 
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value = '') => String(value).replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[character]);
 const formatHours = (hours) => `${Math.floor(hours)}h${String(Math.round((hours % 1) * 60)).padStart(2, '0')}min`;
 
 function currentTimeSummary() {
-  const formatId = form.querySelector('[name="format"]:checked')?.value || 'multiple-choice';
+  const formatId = form.querySelector('[name="format"]:checked')?.value || selectedFormat || 'multiple-choice';
   const base = estimateActivityTime(formatId, timeDetails[formatId]);
   const added = timeComponents.map((item) => estimateTimeComponent(item.id, item.values));
   const eia = base.eia + added.reduce((sum, item) => sum + item.eia, 0);
@@ -276,7 +277,7 @@ function values() {
   data.barriers = [...form.querySelectorAll('[name="barrier"]:checked')].map((el) => el.value);
   data.graded = form.elements.graded.checked;
   data.alternatives = alternatives;
-  data.selectedFormat = form.querySelector('[name="format"]:checked')?.value || '';
+  data.selectedFormat = form.querySelector('[name="format"]:checked')?.value || selectedFormat;
   data.selectedTool = form.querySelector('[name="tool"]:checked')?.value || '';
   data.formatDetails = formatDetails;
   data.timeDetails = timeDetails;
@@ -307,6 +308,7 @@ function restore() {
     return;
   }
   if (saved.data.selectedFormat === 'quiz') saved.data.selectedFormat = 'retrieval';
+  selectedFormat = saved.data.selectedFormat || '';
   alternatives = saved.alternatives || alternatives;
   instructionOverrides = saved.instructionOverrides || {};
   formatDetails = saved.data.formatDetails && typeof saved.data.formatDetails === 'object' ? saved.data.formatDetails : {};
@@ -362,9 +364,10 @@ function updateObjective() {
 function renderFormats() {
   const state = values();
   const formats = rankFormats({ bloom: state.bloom, barriers: state.barriers, purpose: state.purpose, knowledge: state.knowledge, moment: state.moment });
+  selectedFormat = state.selectedFormat || formats[0]?.id || 'multiple-choice';
   $('#context-summary').innerHTML = `<strong>Objetivo:</strong> ${escapeHtml(state.bloom)} · ${escapeHtml(state.purpose)} · ${escapeHtml(state.modality)} ${escapeHtml(state.moment)} · ${escapeHtml(state.duration)} · ${state.graded ? 'com nota' : 'sem nota'}`;
-  $('#format-options').innerHTML = formats.map((format, index) => `<label class="format-card ${format.warning && format.score < 0 ? 'disabled' : ''}"><input type="radio" name="format" value="${format.id}" ${state.selectedFormat === format.id || (!state.selectedFormat && index === 0) ? 'checked' : ''}><span><b>${escapeHtml(format.title)}</b><i class="badge ${format.evidence}">evidência ${format.evidence}</i><p>${escapeHtml(format.description)} <small>(${escapeHtml(format.source)})</small></p>${format.reasons.length ? `<span class="recommendation-reason">Por que aparece aqui: ${escapeHtml(format.reasons.join('; '))}.</span>` : ''}${format.warning ? `<span class="warning">${escapeHtml(format.warning)}</span>` : ''}</span></label>`).join('');
-  document.querySelectorAll('[name="format"]').forEach((el) => el.addEventListener('change', () => { renderTools(); renderTimeEstimator(); save(); }));
+  $('#format-options').innerHTML = formats.map((format) => `<label class="format-card ${format.warning && format.score < 0 ? 'disabled' : ''}"><input type="radio" name="format" value="${format.id}" ${selectedFormat === format.id ? 'checked' : ''}><span><b>${escapeHtml(format.title)}</b><i class="badge ${format.evidence}">evidência ${format.evidence}</i><p>${escapeHtml(format.description)} <small>(${escapeHtml(format.source)})</small></p>${format.reasons.length ? `<span class="recommendation-reason">Por que aparece aqui: ${escapeHtml(format.reasons.join('; '))}.</span>` : ''}${format.warning ? `<span class="warning">${escapeHtml(format.warning)}</span>` : ''}</span></label>`).join('');
+  document.querySelectorAll('[name="format"]').forEach((el) => el.addEventListener('change', () => { selectedFormat = el.value; renderTools(); renderTimeEstimator(); save(); }));
   renderTools();
   renderTimeEstimator();
 }
