@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildFeedback, buildItemDraft, humanizeText, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, estimateTimeComponent, parseAvailableMinutes, assessTimeFit, normalizeProjectSnapshot } from '../src/core.js';
+import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildFeedback, buildItemDraft, humanizeText, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, estimateTimeComponent, parseAvailableMinutes, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml } from '../src/core.js';
 
 test('infere o nível de Bloom a partir do verbo do objetivo', () => {
   assert.deepEqual(inferObjective('Argumentar com base em evidências'), { verb: 'argumentar', bloom: 'Avaliar' });
@@ -124,6 +124,20 @@ test('normaliza um projeto portátil e migra o identificador antigo do quiz', ()
 test('recusa arquivo que não representa um projeto do ClassElenchos', () => {
   assert.throws(() => normalizeProjectSnapshot({ selectedFormat: 'forum' }), /projeto válido/);
   assert.throws(() => normalizeProjectSnapshot({ data: {}, selectedFormat: 'desconhecido' }), /não é reconhecido/);
+});
+
+test('exporta questão objetiva com gabarito e feedback em Moodle XML', () => {
+  const xml = buildMoodleXml({ selectedFormat: 'multiple-choice', activityTitle: 'Causa e evidência', stem: 'Qual explicação é sustentada pelas evidências?', alternatives: [{ text: 'A primeira <hipótese>', correct: true }, { text: 'A segunda', correct: false }], correctFeedback: 'A evidência sustenta essa relação.', wrongFeedback: 'Compare novamente as duas evidências.' });
+  assert.match(xml, /question type="multichoice"/);
+  assert.match(xml, /answer fraction="100"/);
+  assert.match(xml, /A primeira &lt;hipótese&gt;/);
+  assert.match(xml, /Compare novamente as duas evidências/);
+});
+
+test('exporta propostas abertas como questão dissertativa do Moodle', () => {
+  const xml = buildMoodleXml({ selectedFormat: 'forum', activityTitle: 'Debate', stem: 'Defenda uma posição com evidências.' });
+  assert.match(xml, /question type="essay"/);
+  assert.match(xml, /<responseformat>editor<\/responseformat>/);
 });
 
 function pickTime(value) {

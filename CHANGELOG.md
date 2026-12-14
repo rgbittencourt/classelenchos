@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.9.0 — 14 de dezembro de 2026
+
+- exportação direta para Moodle XML, sem plugin e sem ação do administrador;
+- questões objetivas preservam alternativas, gabarito e feedback por resposta;
+- atividades abertas são exportadas como questões dissertativas;
+- categoria própria ClassElenchos criada no Banco de questões;
+- instrução de importação apresentada junto às opções de saída.
+
 ## 0.8.0 — 14 de dezembro de 2026
 
 - exportação do projeto completo em arquivo JSON portátil;

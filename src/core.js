@@ -230,3 +230,33 @@ export function reviewHumanization(text = '') {
   if (text.split(/\s+/).length > 80) findings.push('Divida o texto em passos ou frases menores.');
   return findings;
 }
+
+const xmlEscape = (value = '') => String(value).replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[character]);
+
+export function buildMoodleXml(state = {}) {
+  const title = state.activityTitle || 'Atividade ClassElenchos';
+  const format = formatCatalog.find((item) => item.id === state.selectedFormat);
+  const objectiveFormats = ['retrieval', 'multiple-choice', 'two-tier'];
+  const alternatives = (state.alternatives || []).filter((alternative) => alternative.text?.trim());
+  const isMultipleChoice = objectiveFormats.includes(state.selectedFormat) && alternatives.length >= 2;
+  const answers = isMultipleChoice ? alternatives.map((alternative) => {
+    const feedback = alternative.correct ? state.correctFeedback : state.wrongFeedback;
+    return `    <answer fraction="${alternative.correct ? 100 : 0}" format="html">\n      <text>${xmlEscape(alternative.text)}</text>\n      <feedback format="html"><text>${xmlEscape(feedback || '')}</text></feedback>\n    </answer>`;
+  }).join('\n') : '';
+  const formatGuidance = format ? `Formato planejado: ${format.title}.` : '';
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="category">
+    <category><text>$course$/top/ClassElenchos</text></category>
+  </question>
+  <question type="${isMultipleChoice ? 'multichoice' : 'essay'}">
+    <name><text>${xmlEscape(title)}</text></name>
+    <questiontext format="html"><text>${xmlEscape(state.stem || '')}</text></questiontext>
+    <generalfeedback format="html"><text>${xmlEscape(`${formatGuidance} ${state.studentFeedback || 'Use o feedback para revisar o raciocínio e planejar o próximo passo.'}`.trim())}</text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+${isMultipleChoice ? `    <single>true</single>\n    <shuffleanswers>true</shuffleanswers>\n    <answernumbering>abc</answernumbering>\n${answers}` : '    <responseformat>editor</responseformat>\n    <responserequired>1</responserequired>\n    <responsefieldlines>15</responsefieldlines>\n    <attachments>0</attachments>'}
+  </question>
+</quiz>`;
+}

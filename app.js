@@ -1,4 +1,4 @@
-import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildItemDraft, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, timeComponentCatalog, estimateTimeComponent, assessTimeFit, normalizeProjectSnapshot } from './src/core.js';
+import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildItemDraft, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, timeComponentCatalog, estimateTimeComponent, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml } from './src/core.js';
 
 const form = document.querySelector('#elenchos-form');
 const screens = [...document.querySelectorAll('.screen')];
@@ -104,6 +104,23 @@ function downloadProject() {
   anchor.click();
   URL.revokeObjectURL(url);
   toast('Projeto baixado. Guarde o arquivo para continuar em outro dispositivo.');
+}
+
+function downloadTextFile(content, filename, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
+function downloadMoodleXml() {
+  save();
+  const filename = projectFilename().replace(/\.json$/, '-moodle.xml');
+  downloadTextFile(buildMoodleXml(values()), filename, 'application/xml');
+  toast('Arquivo Moodle XML baixado. Importe-o no Banco de questões do curso.');
 }
 
 async function openProject(file) {
@@ -279,6 +296,7 @@ $('#generate-draft').addEventListener('click', () => {
 $('#fill-instructions').addEventListener('click', () => { renderInstructions(true); save(); toast('Instruções preenchidas com base no projeto.'); });
 $('#copy-button').addEventListener('click', async () => { await navigator.clipboard.writeText(previewPlainText()); toast('Instruções copiadas para colar no Moodle.'); });
 $('#print-button').addEventListener('click', () => window.print());
+$('#moodle-xml-button').addEventListener('click', downloadMoodleXml);
 $('#open-project-button').addEventListener('click', () => $('#open-project-input').click());
 $('#open-project-input').addEventListener('change', (event) => {
   const [file] = event.target.files;

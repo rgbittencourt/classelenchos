@@ -260,6 +260,36 @@ function reviewHumanization(text = '') {
   return findings;
 }
 
+const xmlEscape = (value = '') => String(value).replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[character]);
+
+function buildMoodleXml(state = {}) {
+  const title = state.activityTitle || 'Atividade ClassElenchos';
+  const format = formatCatalog.find((item) => item.id === state.selectedFormat);
+  const objectiveFormats = ['retrieval', 'multiple-choice', 'two-tier'];
+  const alternatives = (state.alternatives || []).filter((alternative) => alternative.text?.trim());
+  const isMultipleChoice = objectiveFormats.includes(state.selectedFormat) && alternatives.length >= 2;
+  const answers = isMultipleChoice ? alternatives.map((alternative) => {
+    const feedback = alternative.correct ? state.correctFeedback : state.wrongFeedback;
+    return `    <answer fraction="${alternative.correct ? 100 : 0}" format="html">\n      <text>${xmlEscape(alternative.text)}</text>\n      <feedback format="html"><text>${xmlEscape(feedback || '')}</text></feedback>\n    </answer>`;
+  }).join('\n') : '';
+  const formatGuidance = format ? `Formato planejado: ${format.title}.` : '';
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="category">
+    <category><text>$course$/top/ClassElenchos</text></category>
+  </question>
+  <question type="${isMultipleChoice ? 'multichoice' : 'essay'}">
+    <name><text>${xmlEscape(title)}</text></name>
+    <questiontext format="html"><text>${xmlEscape(state.stem || '')}</text></questiontext>
+    <generalfeedback format="html"><text>${xmlEscape(`${formatGuidance} ${state.studentFeedback || 'Use o feedback para revisar o raciocínio e planejar o próximo passo.'}`.trim())}</text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+${isMultipleChoice ? `    <single>true</single>\n    <shuffleanswers>true</shuffleanswers>\n    <answernumbering>abc</answernumbering>\n${answers}` : '    <responseformat>editor</responseformat>\n    <responserequired>1</responserequired>\n    <responsefieldlines>15</responsefieldlines>\n    <attachments>0</attachments>'}
+  </question>
+</quiz>`;
+}
+
 const form = document.querySelector('#elenchos-form');
 const screens = [...document.querySelectorAll('.screen')];
 const stepButtons = [...document.querySelectorAll('.steps button')];
@@ -364,6 +394,23 @@ function downloadProject() {
   anchor.click();
   URL.revokeObjectURL(url);
   toast('Projeto baixado. Guarde o arquivo para continuar em outro dispositivo.');
+}
+
+function downloadTextFile(content, filename, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
+function downloadMoodleXml() {
+  save();
+  const filename = projectFilename().replace(/\.json$/, '-moodle.xml');
+  downloadTextFile(buildMoodleXml(values()), filename, 'application/xml');
+  toast('Arquivo Moodle XML baixado. Importe-o no Banco de questões do curso.');
 }
 
 async function openProject(file) {
@@ -539,6 +586,7 @@ $('#generate-draft').addEventListener('click', () => {
 $('#fill-instructions').addEventListener('click', () => { renderInstructions(true); save(); toast('Instruções preenchidas com base no projeto.'); });
 $('#copy-button').addEventListener('click', async () => { await navigator.clipboard.writeText(previewPlainText()); toast('Instruções copiadas para colar no Moodle.'); });
 $('#print-button').addEventListener('click', () => window.print());
+$('#moodle-xml-button').addEventListener('click', downloadMoodleXml);
 $('#open-project-button').addEventListener('click', () => $('#open-project-input').click());
 $('#open-project-input').addEventListener('change', (event) => {
   const [file] = event.target.files;
