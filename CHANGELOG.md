@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 0.19.0 — 14 de dezembro de 2026
+
+- geração de conjuntos humanizados pela OpenAI, usando exclusivamente o conteúdo-base do professor;
+- saída estruturada com gabarito, até cinco alternativas, concepções e feedback por escolha;
+- feedback específico para Verdadeiro e Falso;
+- serviço intermediário Cloudflare Worker para manter a chave fora do navegador;
+- modo sem IA preservado como alternativa;
+- toda geração de IA nasce como rascunho sujeito à revisão docente.
+
 ## 0.18.0 — 14 de dezembro de 2026
 
 - geração de conjuntos de 1 a 20 questões, com navegação e revisão individual;
