@@ -7,9 +7,9 @@ const storageKey = 'classelenchos:draft:v1';
 const draftSchemaVersion = 2;
 let step = 1;
 let alternatives = [
-  { text: 'Ana', correct: false, misconception: 'Confunde familiaridade com domínio' },
-  { text: 'Bia', correct: true, misconception: '' },
-  { text: 'As duas igualmente', correct: false, misconception: 'Acredita que apenas o tempo de estudo importa' }
+  { text: 'Ana', correct: false, misconception: 'Confunde familiaridade com domínio', feedback: 'Sua escolha sugere que reler várias vezes garante retenção. Compare a sensação de familiaridade com a capacidade de recuperar a informação depois de um intervalo.' },
+  { text: 'Bia', correct: true, misconception: '', feedback: 'Sua escolha identifica a prática de recuperação. Agora explique por que tentar lembrar sem consultar fortalece a retenção no longo prazo.' },
+  { text: 'As duas igualmente', correct: false, misconception: 'Acredita que apenas o tempo de estudo importa', feedback: 'As duas estudaram pelo mesmo tempo, mas fizeram operações mentais diferentes. Observe qual delas precisou recuperar ativamente a informação.' }
 ];
 let instructionOverrides = {};
 let formatDetails = {};
@@ -237,9 +237,10 @@ function renderAlternatives() {
   const objectiveFormats = ['retrieval', 'multiple-choice', 'two-tier'];
   $('#alternatives-block').hidden = !objectiveFormats.includes(format);
   $('#item-editor-title').textContent = objectiveFormats.includes(format) ? 'Construção da questão' : 'Construção da proposta';
-  $('#alternatives').innerHTML = alternatives.map((alternative, index) => `<div class="alternative"><label class="correct-radio" title="Marcar como correta"><input type="radio" name="correctAlternative" value="${index}" ${alternative.correct ? 'checked' : ''}></label><label>Alternativa ${String.fromCharCode(65 + index)}<input data-alt-text="${index}" value="${escapeHtml(alternative.text)}"></label><label>Erro ou concepção que revela<input data-alt-misconception="${index}" value="${escapeHtml(alternative.misconception)}" ${alternative.correct ? 'disabled placeholder="Resposta correta"' : ''}></label></div>`).join('');
+  $('#alternatives').innerHTML = alternatives.map((alternative, index) => `<div class="alternative"><label class="correct-radio" title="Marcar como correta"><input type="radio" name="correctAlternative" value="${index}" ${alternative.correct ? 'checked' : ''}></label><label>Alternativa ${String.fromCharCode(65 + index)}<input data-alt-text="${index}" value="${escapeHtml(alternative.text)}"></label><label>Erro ou concepção que revela<input data-alt-misconception="${index}" value="${escapeHtml(alternative.misconception)}" ${alternative.correct ? 'disabled placeholder="Resposta correta"' : ''}></label><label>Feedback para esta escolha<textarea rows="2" data-alt-feedback="${index}" placeholder="Comente o raciocínio e indique um próximo passo.">${escapeHtml(alternative.feedback || '')}</textarea></label></div>`).join('');
   document.querySelectorAll('[data-alt-text]').forEach((input) => input.addEventListener('input', () => { alternatives[Number(input.dataset.altText)].text = input.value; renderValidation(); save(); }));
   document.querySelectorAll('[data-alt-misconception]').forEach((input) => input.addEventListener('input', () => { alternatives[Number(input.dataset.altMisconception)].misconception = input.value; renderValidation(); save(); }));
+  document.querySelectorAll('[data-alt-feedback]').forEach((input) => input.addEventListener('input', () => { alternatives[Number(input.dataset.altFeedback)].feedback = input.value; renderValidation(); save(); }));
   document.querySelectorAll('[name="correctAlternative"]').forEach((radio) => radio.addEventListener('change', () => { alternatives.forEach((item, index) => item.correct = index === Number(radio.value)); renderAlternatives(); save(); }));
   renderValidation();
 }
@@ -297,7 +298,7 @@ form.elements.bloom.addEventListener('change', () => form.elements.bloom.dataset
 stepButtons.forEach((button) => button.addEventListener('click', () => { step = Number(button.dataset.step); renderStep(); }));
 $('#back-button').addEventListener('click', () => { step = Math.max(1, step - 1); renderStep(); });
 $('#next-button').addEventListener('click', () => { if (step < 4) { step += 1; renderStep(); } else downloadProject(); });
-$('#add-alternative').addEventListener('click', () => { if (alternatives.length >= 4) return toast('Use três ou quatro alternativas, conforme a recomendação técnica.'); alternatives.push({ text: '', correct: false, misconception: '' }); renderAlternatives(); });
+$('#add-alternative').addEventListener('click', () => { if (alternatives.length >= 4) return toast('Use três ou quatro alternativas, conforme a recomendação técnica.'); alternatives.push({ text: '', correct: false, misconception: '', feedback: '' }); renderAlternatives(); });
 $('#generate-draft').addEventListener('click', () => {
   const draft = buildItemDraft(values());
   form.elements.activityTitle.value = draft.title;

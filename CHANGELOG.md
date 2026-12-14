@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.12.0 — 14 de dezembro de 2026
+
+- feedback humanizado específico para cada alternativa;
+- preservação dos feedbacks no projeto portátil e no Moodle XML;
+- feedback próprio para combinações de resposta e justificativa em questões de dois níveis;
+- orientação de melhoria vinculada a critérios de rubricas discursivas e avaliação por pares;
+- compatibilidade automática com projetos antigos que ainda não possuíam feedback por alternativa.
+
 ## 0.11.0 — 14 de dezembro de 2026
 
 - conclusão da matriz principal de formatos descrita no artigo;

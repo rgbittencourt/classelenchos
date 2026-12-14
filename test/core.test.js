@@ -141,6 +141,13 @@ test('exporta questão objetiva com gabarito e feedback em Moodle XML', () => {
   assert.match(xml, /Compare novamente as duas evidências/);
 });
 
+test('prioriza o feedback específico de cada alternativa no Moodle XML', () => {
+  const xml = buildMoodleXml({ selectedFormat: 'multiple-choice', stem: 'Escolha e justifique.', alternatives: [{ text: 'A', correct: true, feedback: 'Feedback exclusivo da alternativa A.' }, { text: 'B', correct: false, feedback: 'Feedback exclusivo da alternativa B.' }], correctFeedback: 'Geral correto', wrongFeedback: 'Geral incorreto' });
+  assert.match(xml, /Feedback exclusivo da alternativa A/);
+  assert.match(xml, /Feedback exclusivo da alternativa B/);
+  assert.doesNotMatch(xml, /Geral correto|Geral incorreto/);
+});
+
 test('exporta propostas abertas como questão dissertativa do Moodle', () => {
   const xml = buildMoodleXml({ selectedFormat: 'forum', activityTitle: 'Debate', stem: 'Defenda uma posição com evidências.' });
   assert.match(xml, /question type="essay"/);
@@ -169,6 +176,12 @@ test('oferece editores específicos para os novos formatos', () => {
   assert.ok(getFormatEditorModel('fill-blanks').fields.some((field) => field.name === 'acceptedAnswers'));
   assert.ok(getFormatEditorModel('matching').fields.some((field) => field.name === 'matchingPairs'));
   assert.ok(getFormatEditorModel('crossword').fields.some((field) => field.name === 'crosswordClues'));
+});
+
+test('inclui feedback por justificativa e por critério', () => {
+  assert.ok(getFormatEditorModel('two-tier').fields.some((field) => field.name === 'levelTwoFeedbackMisconception'));
+  assert.ok(getFormatEditorModel('discursive').fields.some((field) => field.name === 'rubricImprovement'));
+  assert.ok(getFormatEditorModel('peer').fields.some((field) => field.name === 'peerCriterionFeedback'));
 });
 
 test('estima o tempo dos novos formatos sem usar códigos técnicos', () => {
