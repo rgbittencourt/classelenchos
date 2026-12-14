@@ -70,6 +70,10 @@ function renderSourceMode() {
     moodle: '<b>Sem senha e sem administrador:</b><span>Importe HTML, TXT ou Markdown obtido com seu próprio acesso docente, ou cole o conteúdo. Nada é enviado ao Moodle.</span>'
   };
   $('#source-guidance').innerHTML = messages[mode];
+  const importedNames = String(form.elements.moodleMaterialNames?.value || '').split('\n').map((name) => name.trim()).filter(Boolean);
+  $('#moodle-material-list').innerHTML = importedNames.length
+    ? `<b>${importedNames.length} ${importedNames.length === 1 ? 'material reunido' : 'materiais reunidos'}</b><ul>${importedNames.map((name) => `<li>${escapeHtml(name)}</li>`).join('')}</ul>`
+    : '<span>Nenhum arquivo importado. Você também pode colar o conteúdo diretamente.</span>';
   $('#generation-source-summary').textContent = titleOnly
     ? 'A IA usará somente o tema e os tópicos. As questões serão gerais e exigirão conferência cuidadosa do professor.'
     : fromMoodle
@@ -77,16 +81,30 @@ function renderSourceMode() {
       : 'A IA usará somente o conteúdo ministrado informado, com gabaritos e feedbacks para revisão docente.';
 }
 
-async function importMoodleMaterial(file) {
-  if (!file) return;
-  if (file.size > 2_000_000) throw new Error('O material deve ter no máximo 2 MB. Selecione apenas o trecho necessário para esta atividade.');
-  const raw = await file.text();
-  const html = /\.html?$/i.test(file.name) || file.type === 'text/html';
-  const text = html ? new DOMParser().parseFromString(raw, 'text/html').body.textContent : raw;
-  form.elements.moodleMaterial.value = String(text || '').replace(/\s+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 30000);
+async function importMoodleMaterials(files) {
+  const selected = [...(files || [])];
+  if (!selected.length) return;
+  if (selected.some((file) => file.size > 2_000_000)) throw new Error('Cada material deve ter no máximo 2 MB. Selecione apenas os trechos necessários.');
+  if (selected.reduce((sum, file) => sum + file.size, 0) > 5_000_000) throw new Error('A seleção deve ter no máximo 5 MB. Divida o material e mantenha apenas o conteúdo necessário para a avaliação.');
+  const existingNames = String(form.elements.moodleMaterialNames.value || '').split('\n').map((name) => name.trim()).filter(Boolean);
+  const additions = [];
+  for (const file of selected) {
+    if (existingNames.includes(file.name)) continue;
+    const raw = await file.text();
+    const html = /\.html?$/i.test(file.name) || file.type === 'text/html';
+    const text = html ? new DOMParser().parseFromString(raw, 'text/html').body.textContent : raw;
+    const cleaned = String(text || '').replace(/\s+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    if (cleaned) additions.push({ name: file.name, text: cleaned });
+  }
+  if (!additions.length) return toast('Os materiais selecionados já estavam reunidos ou não continham texto utilizável.');
+  const current = String(form.elements.moodleMaterial.value || '').trim();
+  const combined = [current, ...additions.map((item) => `FONTE: ${item.name}\n${item.text}`)].filter(Boolean).join('\n\n---\n\n');
+  if (combined.length > 30000) throw new Error('Os materiais reunidos excedem 30 mil caracteres. Reduza o recorte para manter a avaliação focada.');
+  form.elements.moodleMaterial.value = combined;
+  form.elements.moodleMaterialNames.value = [...existingNames, ...additions.map((item) => item.name)].join('\n');
   save();
   renderSourceMode();
-  toast(`Material “${file.name}” importado neste navegador.`);
+  toast(`${additions.length} ${additions.length === 1 ? 'material importado' : 'materiais importados'} neste navegador.`);
 }
 
 function projectSnapshot() {
@@ -491,8 +509,7 @@ $('#open-project-input').addEventListener('change', (event) => {
 });
 $('#moodle-material-button').addEventListener('click', () => $('#moodle-material-input').click());
 $('#moodle-material-input').addEventListener('change', async (event) => {
-  const [file] = event.target.files;
-  try { await importMoodleMaterial(file); } catch (error) { toast(error.message); }
+  try { await importMoodleMaterials(event.target.files); } catch (error) { toast(error.message); }
   event.target.value = '';
 });
 $('#reset-button').addEventListener('click', () => { localStorage.removeItem(storageKey); location.reload(); });
