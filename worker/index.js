@@ -17,7 +17,7 @@ const schema = {
   properties: {
     questions: { type: 'array', minItems: 1, maxItems: 20, items: {
       type: 'object', additionalProperties: false,
-      required: ['title', 'stem', 'evidence', 'bloom', 'alternatives', 'correctFeedback', 'wrongFeedback', 'teacherNote'],
+      required: ['title', 'stem', 'evidence', 'bloom', 'alternatives', 'correctFeedback', 'wrongFeedback', 'teacherNote', 'trueFeedback', 'falseFeedback'],
       properties: {
         title: { type: 'string' }, stem: { type: 'string' }, evidence: { type: 'string' },
         bloom: { type: 'string', enum: ['Lembrar', 'Entender', 'Aplicar', 'Analisar', 'Avaliar', 'Criar'] },
