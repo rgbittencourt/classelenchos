@@ -2,6 +2,8 @@
 
 O **ClassElenchos**, do grego *élenchos* (ἔλεγχος), é o assistente de projeto de atividades avaliativas e não avaliativas do Ecossistema Digital de Aprendizagem Class.
 
+Na criação, o professor informa o conteúdo-base e escolhe quantas questões deseja. O aplicativo monta um conjunto para revisão individual; questões objetivas aceitam de duas a cinco alternativas, com gabarito, concepção associada e feedback por escolha.
+
 ## Acesso público
 
 **https://rgbittencourt.github.io/classelenchos/**
