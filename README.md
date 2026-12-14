@@ -17,6 +17,17 @@ Na filosofia, *élenchos* é o método socrático de examinar o que alguém pens
 - prévia, cópia para o Moodle e impressão em PDF;
 - rascunho persistido localmente no navegador.
 
+## Motor pedagógico v0.2.0
+
+- analisa processo cognitivo, tipo de conhecimento e evidência esperada;
+- aponta objetivos vagos ou pouco observáveis;
+- ordena dez formatos do artigo e explica cada recomendação;
+- registra a base científica e o nível de evidência de cada regra;
+- gera propostas diferentes para fórum, estudo de caso, discursiva, reflexão e questões objetivas;
+- produz feedback com meta, interpretação do raciocínio e próximo passo;
+- revisa linguagem burocrática, elogios genéricos e rótulos sobre a pessoa;
+- gera instruções TILT humanizadas, diretas e sensíveis às condições de acessibilidade.
+
 ## Executar localmente
 
 Requer Node.js 20 ou superior.

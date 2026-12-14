@@ -1,68 +1,114 @@
-export const bloomByVerb = {
-  definir: 'Lembrar', listar: 'Lembrar', identificar: 'Lembrar', explicar: 'Entender', resumir: 'Entender',
-  comparar: 'Entender', aplicar: 'Aplicar', calcular: 'Aplicar', demonstrar: 'Aplicar', analisar: 'Analisar',
-  relacionar: 'Analisar', distinguir: 'Analisar', avaliar: 'Avaliar', argumentar: 'Avaliar', justificar: 'Avaliar',
-  criar: 'Criar', elaborar: 'Criar', projetar: 'Criar', produzir: 'Criar'
+import { evidenceBase, formatCatalog, processCatalog } from './knowledge.js';
+
+const normalize = (text = '') => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+const sentence = (text = '') => text.trim().replace(/^[A-ZÁÀÂÃÉÊÍÓÔÕÚÇ]/, (letter) => letter.toLocaleLowerCase('pt-BR')).replace(/[.!?]+$/, '');
+const misconceptionIdea = (text = '') => {
+  const quoted = text.match(/[“"]([^”"]+)[”"]/);
+  return sentence(quoted?.[1] || text.split(/[.;]/)[0] || 'uma interpretação frequente, mas incompleta');
 };
+export const bloomByVerb = Object.fromEntries(Object.entries(processCatalog).flatMap(([process, data]) => data.verbs.map((verb) => [verb, process])));
 
 export function inferObjective(text = '') {
-  const normalized = text.toLocaleLowerCase('pt-BR');
-  const verb = Object.keys(bloomByVerb).find((candidate) => new RegExp(`\\b${candidate}(?:r|ndo|do|da|dos|das)?\\b`, 'i').test(normalized))
-    || normalized.match(/[a-záàâãéêíóôõúç]+/)?.[0] || '';
+  const normalized = normalize(text);
+  const verb = Object.keys(bloomByVerb).find((candidate) => new RegExp(`\\b${candidate}\\b`, 'i').test(normalized)) || normalized.match(/[a-z]+/)?.[0] || '';
   return { verb, bloom: bloomByVerb[verb] || 'Entender' };
 }
 
-const formats = [
-  { id: 'forum', title: 'Fórum socrático com papéis', processes: ['Analisar', 'Avaliar', 'Criar'], evidence: 'moderada', description: 'Postagem com evidência e réplicas que testam o argumento de colegas.', tools: ['Fórum do Moodle'], source: 'Bicalho e Oliveira (2012)' },
-  { id: 'two-tier', title: 'Questão de dois níveis', processes: ['Entender', 'Aplicar', 'Analisar'], evidence: 'forte', description: 'Resposta e justificativa para revelar concepções alternativas.', tools: ['Questionário do Moodle', 'Interlúdio (H5P)', 'Papel / PDF'], source: 'Treagust e Haslam (1986)' },
-  { id: 'case', title: 'Estudo de caso ou situação-problema', processes: ['Aplicar', 'Analisar', 'Avaliar'], evidence: 'moderada', description: 'Caso real ou verossímil seguido de perguntas encadeadas.', tools: ['Tarefa', 'Questionário do Moodle', 'Papel / PDF'], source: 'Ferraz e Belhot (2010)' },
-  { id: 'quiz', title: 'Quiz de recuperação', processes: ['Lembrar', 'Entender'], evidence: 'forte', description: 'Prática curta, frequente e de baixo risco, com feedback imediato.', tools: ['Uhuu!', 'Interlúdio (H5P)', 'Questionário do Moodle'], source: 'Roediger e Karpicke (2006)' },
-  { id: 'discursive', title: 'Discursiva com rubrica', processes: ['Analisar', 'Avaliar', 'Criar'], evidence: 'moderada', description: 'Produção autoral avaliada por critérios divulgados previamente.', tools: ['Tarefa', 'Fórum do Moodle', 'Papel / PDF'], source: 'Black e Wiliam (1998)' }
-];
+export function analyzeObjective(text = '', knowledge = 'Conceitual') {
+  const inferred = inferObjective(text);
+  const issues = [];
+  if (!text.trim()) issues.push('Escreva o que o estudante deverá demonstrar.');
+  if (!bloomByVerb[inferred.verb]) issues.push('Use um verbo observável, como explicar, aplicar, analisar, argumentar ou criar.');
+  if (text.trim().split(/\s+/).length < 5) issues.push('Acrescente o conteúdo ou a situação em que a aprendizagem será demonstrada.');
+  if (/\b(compreender|aprender|conhecer|saber|entender)\b/i.test(text)) issues.push('O verbo é amplo; descreva o que o estudante fará para tornar a aprendizagem visível.');
+  return { ...inferred, knowledge, evidence: processCatalog[inferred.bloom].evidence, issues, quality: issues.length ? 'revisar' : 'claro' };
+}
 
-export function rankFormats({ bloom, barriers = [], purpose = 'Formativa' }) {
-  return formats.map((format) => {
-    let score = format.processes.includes(bloom) ? 3 : 0;
-    let warning = '';
-    if (format.id === 'quiz' && barriers.some((item) => /tempo ampliado|leitura/i.test(item))) {
-      score -= 5;
-      warning = 'Não indicado com cronômetro: conflita com a barreira informada.';
-    }
-    if (format.id === 'quiz' && purpose === 'Somativa') warning = 'Use banco de itens e sorteio; não dependa de velocidade.';
-    if (format.id === 'forum' && purpose === 'Diagnóstica') score -= 1;
-    return { ...format, score, warning };
-  }).sort((a, b) => b.score - a.score);
+export function rankFormats({ bloom, barriers = [], purpose = 'Formativa', knowledge = 'Conceitual', moment = 'Assíncrono' }) {
+  return formatCatalog.map((format) => {
+    let score = format.processes.includes(bloom) ? 4 : -1;
+    const reasons = [];
+    const warnings = [];
+    if (format.processes.includes(bloom)) reasons.push(`produz evidência compatível com ${bloom.toLocaleLowerCase('pt-BR')}`);
+    if (knowledge === 'Metacognitivo' && ['portfolio', 'reflection', 'peer'].includes(format.id)) { score += 3; reasons.push('favorece autorregulação'); }
+    if (purpose === 'Diagnóstica' && ['two-tier', 'multiple-choice', 'reflection'].includes(format.id)) { score += 2; reasons.push('torna concepções visíveis'); }
+    if (purpose === 'Formativa' && ['retrieval', 'forum', 'peer', 'reflection'].includes(format.id)) { score += 2; reasons.push('abre espaço para feedback e nova tentativa'); }
+    if (purpose === 'Somativa' && ['discursive', 'case', 'multiple-choice'].includes(format.id)) { score += 2; reasons.push('permite critérios verificáveis'); }
+    if (moment === 'Síncrono' && format.id === 'retrieval') score += 1;
+    if (barriers.some((item) => /tempo ampliado|leitura/i.test(item)) && format.id === 'retrieval') warnings.push('Evite cronômetro e placar por velocidade; mantenha a atividade de baixo risco.');
+    if (barriers.some((item) => /leitor de tela/i.test(item)) && ['multiple-choice', 'two-tier'].includes(format.id)) warnings.push('Mantenha alternativas curtas, lineares e independentes da posição visual.');
+    if (purpose === 'Somativa' && format.id === 'retrieval') warnings.push('Para certificação, use banco de itens, sorteio e tempo que não premie velocidade.');
+    const source = evidenceBase[format.sourceKey];
+    return { ...format, score, reasons, warning: warnings.join(' '), description: format.use, source: source.source, principle: source.principle };
+  }).sort((a, b) => b.score - a.score || a.title.localeCompare(b.title, 'pt-BR'));
 }
 
 export function validateItem(item, bloom = 'Entender') {
-  const alternatives = item.alternatives.filter((a) => a.text.trim());
-  const lengths = alternatives.map((a) => a.text.trim().length);
-  const correct = alternatives.find((a) => a.correct);
+  const alternatives = (item.alternatives || []).filter((alternative) => alternative.text.trim());
+  const lengths = alternatives.map((alternative) => alternative.text.trim().length);
+  const correct = alternatives.find((alternative) => alternative.correct);
+  const stem = item.stem?.trim() || '';
   return [
-    { ok: /[?.!]$/.test(item.stem.trim()) && item.stem.trim().length > 20, text: 'Enunciado contém a ideia central e está completo' },
-    { ok: !/\\b(não|exceto|incorreta)\\b/i.test(item.stem), text: 'Enunciado evita formulação negativa' },
-    { ok: alternatives.length >= 3 && alternatives.length <= 4, text: 'Há três ou quatro alternativas' },
-    { ok: !alternatives.some((a) => /todas as anteriores|nenhuma das anteriores/i.test(a.text)), text: 'Alternativas sem “todas/nenhuma das anteriores”' },
-    { ok: alternatives.filter((a) => a.correct).length === 1, text: 'Há exatamente uma resposta correta' },
-    { ok: alternatives.every((a) => a.correct || a.misconception.trim()), text: 'Cada distrator está ligado a um erro plausível' },
-    { ok: !correct || Math.max(...lengths, 0) <= correct.text.length * 1.35, text: 'A alternativa correta não se destaca pelo tamanho' },
-    { ok: Boolean(bloom), text: `Item vinculado ao processo cognitivo ${bloom}` }
+    { ok: /[?.!]$/.test(stem) && stem.length > 20, text: 'O enunciado apresenta situação completa e tarefa clara' },
+    { ok: !/\b(não|exceto|incorreta)\b/i.test(stem), text: 'A pergunta evita negação; se indispensável, ela deve ficar em destaque' },
+    { ok: !/\bsempre|nunca|obviamente|simplesmente\b/i.test(stem), text: 'A linguagem evita absolutos e pistas involuntárias' },
+    { ok: stem.split(/\s+/).length <= 55, text: 'A carga de leitura do enunciado está controlada' },
+    { ok: alternatives.length >= 3 && alternatives.length <= 4, text: 'Há três ou quatro alternativas funcionais' },
+    { ok: !alternatives.some((alternative) => /todas as anteriores|nenhuma das anteriores/i.test(alternative.text)), text: 'As alternativas não usam “todas/nenhuma das anteriores”' },
+    { ok: alternatives.filter((alternative) => alternative.correct).length === 1, text: 'Há exatamente uma resposta defensável como correta' },
+    { ok: alternatives.every((alternative) => alternative.correct || alternative.misconception.trim()), text: 'Cada distrator representa um raciocínio ou erro plausível' },
+    { ok: !correct || Math.max(...lengths, 0) <= correct.text.length * 1.4, text: 'A resposta correta não se destaca pelo tamanho' },
+    { ok: Boolean(processCatalog[bloom]), text: `O item está vinculado ao processo cognitivo ${bloom}` }
   ];
 }
 
+export function humanizeText(text = '') {
+  return text.replace(/\b[oO] estudante deverá proceder à leitura de\b/g, 'Leia').replace(/\b[oO] aluno deverá proceder à leitura de\b/g, 'Leia').replace(/\b[oO] aluno\b/g, 'você').replace(/\b[oO] estudante deverá\b/g, 'você vai').replace(/\bdeverá\b/g, 'vai').replace(/\bproceda à leitura de\b/gi, 'leia').replace(/\brealize a elaboração de\b/gi, 'elabore').replace(/\bresposta incorreta\b/gi, 'esta resposta ainda não explica completamente a situação').replace(/\bparabéns[!,. ]*/gi, '').replace(/\s{2,}/g, ' ').trim();
+}
+
+export function buildFeedback({ correct = false, misconception = '', objective = '', evidence = '', nextStep = '' } = {}) {
+  const goal = objective ? `A meta é ${sentence(objective)}.` : 'Retome o objetivo da atividade.';
+  if (correct) return humanizeText(`${goal} Sua resposta apresenta o elemento central esperado${evidence ? `: ${sentence(evidence)}` : ''}. ${nextStep || 'Agora explique o raciocínio usado e verifique se ele também funciona em outra situação.'}`);
+  const reading = misconception ? `Sua escolha sugere a ideia de que ${misconceptionIdea(misconception)}.` : 'Sua resposta mostra uma parte do caminho, mas ainda deixa um ponto sem explicação.';
+  return humanizeText(`${goal} ${reading} ${nextStep || 'Volte à evidência principal, compare-a com sua resposta e tente novamente explicando o que mudou no seu raciocínio.'}`);
+}
+
+export function buildItemDraft(state = {}) {
+  const format = state.selectedFormat || 'multiple-choice';
+  const course = state.course ? ` em ${state.course}` : '';
+  const objective = sentence(state.objective || 'explicar a ideia central estudada');
+  const misconception = misconceptionIdea(state.misconceptions || 'uma interpretação frequente, mas incompleta');
+  const base = { title: `Atividade${course}: pensar com evidências`, feedbackCorrect: buildFeedback({ correct: true, objective: state.objective }), feedbackWrong: buildFeedback({ misconception, objective: state.objective }) };
+  if (format === 'forum') return { ...base, stem: `Considere uma situação do seu contexto${course} em que seja necessário ${objective}. Que posição você defenderia? Apresente uma evidência, explique como ela sustenta sua posição e faça uma pergunta que ajude um colega a examinar o próprio argumento.` };
+  if (format === 'discursive') return { ...base, stem: `Analise a situação apresentada e construa uma resposta que permita perceber como você chegou à conclusão. Sua resposta deve ${objective}, mobilizar pelo menos uma evidência e considerar uma possível objeção.` };
+  if (format === 'case') return { ...base, stem: `Uma equipe precisa tomar uma decisão relacionada ao conteúdo estudado${course}, mas parte do grupo considera que ${misconception}. O que você recomendaria? Justifique a decisão com conceitos ou evidências e indique uma consequência provável.` };
+  if (format === 'reflection') return { ...base, stem: `Ao final desta etapa, explique com suas palavras a ideia mais importante que você aprendeu e registre o ponto que ainda precisa de esclarecimento. Relacione sua reflexão ao objetivo: ${objective}.` };
+  return { ...base, stem: `Duas pessoas precisam decidir como agir em uma situação relacionada ao conteúdo estudado${course}. Uma delas considera que ${misconception}; a outra procura evidências antes de concluir. Qual alternativa apresenta o raciocínio mais consistente com este objetivo: ${objective}?` };
+}
+
 export function buildStudentInstructions(state) {
-  const title = state.activityTitle || 'Atividade projetada';
-  return {
-    title,
-    fields: [
-      ['Para que serve', state.studentPurpose || `Você vai ${state.objective || 'demonstrar o que aprendeu'} e usar o retorno para avançar.`],
-      ['O que fazer', state.studentTask || '1) Leia a proposta. 2) Produza sua resposta. 3) Revise com os critérios antes de enviar.'],
-      ['Como fazer', state.studentHow || `Use evidências e evite os erros discutidos em aula${state.misconceptions ? `, especialmente: ${state.misconceptions}` : ''}.`],
-      ['Quando e quanto', state.studentWhen || `Prazo a combinar. Tempo estimado: ${state.duration || '30 minutos'}.`],
-      ['Como será avaliado', state.studentCriteria || (state.graded ? 'Os critérios serão apresentados na rubrica; a atividade vale nota.' : 'A atividade não vale nota; use o feedback para rever sua resposta.')],
-      ['Exemplo', state.studentExample || 'Consulte o exemplo de boa resposta disponibilizado pelo professor.'],
-      ['Retorno', state.studentFeedback || 'Você receberá feedback por resposta e orientação sobre o próximo passo.'],
-      ['Dúvidas e acessibilidade', state.studentAccess || `Pergunte no canal de dúvidas.${state.barriers?.length ? ` Adaptações previstas: ${state.barriers.join(', ')}.` : ''}`]
-    ]
-  };
+  const title = state.activityTitle || `Atividade de ${state.course || 'aprendizagem'}`;
+  const objective = sentence(state.objective || 'mostrar o que você compreendeu');
+  const format = formatCatalog.find((item) => item.id === state.selectedFormat);
+  const barriers = state.barriers || [];
+  const fields = [
+    ['Para que serve', state.studentPurpose || `Nesta atividade, você vai ${objective}. O que você produzir ajudará a identificar o que já está consistente e qual deve ser o próximo passo da aprendizagem.`],
+    ['O que fazer', state.studentTask || `1. Leia a situação inteira antes de responder.\n2. Produza sua resposta${format ? ` no formato “${format.title}”` : ''} e mostre o raciocínio usado.\n3. Antes de enviar, releia os critérios e revise o que puder ficar mais claro.`],
+    ['Como fazer', state.studentHow || 'Use palavras próprias e apoie sua resposta em conceitos, dados ou exemplos pertinentes. Não basta apresentar a conclusão: mostre o caminho que levou você até ela.'],
+    ['Quando e quanto', state.studentWhen || `Reserve cerca de ${state.duration || '30 minutos'}. O prazo será informado no ambiente da atividade; se precisar de apoio ou adaptação, procure o professor antes do encerramento.`],
+    ['Como será avaliado', state.studentCriteria || (state.graded ? 'A atividade vale nota. A avaliação observará o alinhamento ao objetivo, o uso de evidências, a clareza do raciocínio e a revisão da resposta.' : 'A atividade não vale nota. Ela será usada para orientar o feedback e a retomada do conteúdo; errar faz parte do diagnóstico e você poderá rever sua resposta.')],
+    ['Exemplo', state.studentExample || 'Uma boa resposta não apenas afirma uma conclusão. Ela apresenta a ideia central, mostra uma evidência concreta e explica por que essa evidência sustenta a conclusão.'],
+    ['Retorno', state.studentFeedback || 'O retorno indicará o que sua resposta já demonstra, o ponto que precisa de atenção e uma ação concreta para avançar. Quando houver nova tentativa, use esse retorno para revisar o raciocínio.'],
+    ['Dúvidas e acessibilidade', state.studentAccess || `Se a proposta não estiver clara, pergunte no canal de dúvidas.${barriers.length ? ` Estão previstas as seguintes condições de acesso: ${barriers.join(', ')}.` : ' Se precisar de mais tempo, apoio de leitura ou outro modo de resposta, converse com o professor.'}`]
+  ];
+  return { title, fields: fields.map(([label, text]) => [label, humanizeText(text)]), source: evidenceBase.transparency };
+}
+
+export function reviewHumanization(text = '') {
+  const findings = [];
+  if (/\bdeverá|proceda|realize a elaboração\b/i.test(text)) findings.push('Troque comandos burocráticos por verbos diretos.');
+  if (/\bparabéns\b/i.test(text)) findings.push('Reconheça o que a resposta demonstra, sem elogio genérico.');
+  if (/\bfraco|incapaz|inteligente|excelente aluno\b/i.test(text)) findings.push('Comente a tarefa ou o processo, nunca rotule a pessoa.');
+  if (text.split(/\s+/).length > 80) findings.push('Divida o texto em passos ou frases menores.');
+  return findings;
 }

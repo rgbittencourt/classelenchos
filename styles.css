@@ -12,3 +12,4 @@
 @media(max-width:1000px){.class-footer__institution,.class-footer__separator--first{display:none!important}}
 @media(max-width:700px){.class-footer__lab,.class-footer__separator--second{display:none!important}.class-footer__inner{gap:8px;font-size:11px}.class-footer__label{display:none}}
 @media print{.class-footer{display:none!important}}
+.pedagogical-review{display:grid;gap:4px;margin:10px 0 16px;padding:12px 14px;border-left:3px solid var(--success);background:#f0f7f4;color:var(--muted);font-size:11px}.pedagogical-review b{color:var(--text)}.pedagogical-review:has(span:nth-child(3)){border-left-color:var(--warning);background:#fff9ea}.recommendation-reason{display:block;color:#52677c;font-size:11px;margin:7px 0 0}.format-card .warning{display:block;margin-top:7px}

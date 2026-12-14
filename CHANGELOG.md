@@ -1,0 +1,18 @@
+# Histórico de versões
+
+## 0.2.0 — 14 de dezembro de 2026
+
+- motor pedagógico baseado em processo cognitivo, conhecimento e evidência;
+- dez formatos de atividade derivados do artigo de concepção;
+- análise da qualidade do objetivo de aprendizagem;
+- geração humanizada de propostas, instruções e feedback;
+- revisão de linguagem respeitosa e centrada no processo;
+- base científica versionada com fontes e princípios;
+- ampliação da suíte para dez testes.
+
+## 0.1.0 — 14 de dezembro de 2026
+
+- fluxo funcional em quatro etapas;
+- primeira matriz de formatos e verificador de itens;
+- instruções ao estudante e persistência local;
+- identidade visual e barra inferior do Ecossistema Class.
