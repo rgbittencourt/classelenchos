@@ -66,6 +66,12 @@ test('não inventa questões sem conteúdo-base', () => {
   assert.throws(() => buildQuestionSet({ objective: 'analisar evidências', sourceMaterial: 'pouco' }, 5), /conteúdo-base/);
 });
 
+test('permite roteiro geral baseado somente em tema e tópicos', () => {
+  const items = buildQuestionSet({ sourceMode: 'titles', topic: 'Fotossíntese', topics: 'Clorofila', objective: 'explicar transformações de energia' }, 2);
+  assert.equal(items.length, 2);
+  assert.match(items[0].sourceAnchor, /Fotossíntese/);
+});
+
 test('transforma concepção citada em frase natural', () => {
   const draft = buildItemDraft({ selectedFormat: 'multiple-choice', misconceptions: '“Se eu reli, vou lembrar.” Confunde familiaridade com domínio.', objective: 'explicar a prática de recuperação' });
   assert.match(draft.stem, /considera que se eu reli, vou lembrar/);
