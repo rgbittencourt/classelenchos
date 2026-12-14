@@ -1,2 +1,42 @@
-# class-elenchos
-ClassElenchos, do grego élenchos (ἔλεγχος). Na filosofia, a palavra é o nome do método socrático: examinar o que alguém pensa por meio de perguntas, até testar se a ideia se sustenta. Por isso cabia bem numa ferramenta de avaliações.
+# ClassElenchos
+
+O **ClassElenchos**, do grego *élenchos* (ἔλεγχος), é o assistente de projeto de atividades avaliativas e não avaliativas do Ecossistema Digital de Aprendizagem Class.
+
+Na filosofia, *élenchos* é o método socrático de examinar o que alguém pensa por meio de perguntas, até testar se a ideia se sustenta. A ferramenta traduz esse princípio em um fluxo que conduz o professor do objetivo de aprendizagem à atividade, da atividade à evidência e da evidência à próxima decisão de ensino.
+
+## Primeira versão funcional
+
+- contexto da turma, propósito e objetivo de aprendizagem;
+- sugestão inicial do processo cognitivo da Taxonomia de Bloom revisada;
+- recomendação justificada de formatos e ambientes de aplicação;
+- consideração de barreiras informadas pelo ClassTilpass;
+- editor de item com gabarito, distratores e concepções associadas;
+- verificação técnica inspirada em Haladyna, Downing e Rodriguez e no Inep;
+- feedback por resposta;
+- geração dos oito campos de instruções ao estudante;
+- prévia, cópia para o Moodle e impressão em PDF;
+- rascunho persistido localmente no navegador.
+
+## Executar localmente
+
+Requer Node.js 20 ou superior.
+
+```bash
+npm start
+```
+
+Acesse `http://127.0.0.1:4176`.
+
+## Testes
+
+```bash
+npm test
+```
+
+## Situação das integrações
+
+Esta versão estabelece o núcleo pedagógico e funcional. As integrações reais com ClassAuthor, ClassTilpass, ClassPuente, Interlúdio e Uhuu!, assim como as exportações GIFT, Moodle XML e H5P, ainda serão implementadas.
+
+## Autoria
+
+Desenvolvido pelo Prof. Rogério Bittencourt, INOVALAB — Instituto Federal de Santa Catarina, Câmpus Florianópolis-Continente.

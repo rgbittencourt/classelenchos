@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Assistente de projeto de atividades avaliativas e não avaliativas do Ecossistema Class.">
+  <title>ClassElenchos · Projetar atividade</title>
+  <link rel="icon" href="assets/classelenchos-favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="#" aria-label="ClassElenchos — início">
+      <img src="assets/classelenchos-simbolo.svg" alt="">
+      <span><strong>Class</strong><em>Elenchos</em><small>PROJETAR ATIVIDADES</small></span>
+    </a>
+    <div class="header-actions">
+      <span class="save-state"><i></i><span id="save-label">Rascunho salvo neste dispositivo</span></span>
+      <button class="button secondary" id="reset-button" type="button">Nova atividade</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="intro">
+      <div><span class="eyebrow">ASSISTENTE DE PROJETO PEDAGÓGICO</span><h1>Perguntar para <em>fazer pensar.</em></h1><p>Comece pelo propósito e pela evidência. O formato vem depois.</p></div>
+      <aside><strong>Base científica visível</strong><span>As sugestões explicam o porquê e preservam a decisão docente.</span></aside>
+    </section>
+
+    <nav class="steps" aria-label="Etapas do projeto">
+      <button data-step="1" class="active"><b>1</b><span>Contexto e objetivo</span></button>
+      <button data-step="2"><b>2</b><span>Formato e ferramenta</span></button>
+      <button data-step="3"><b>3</b><span>Construção do item</span></button>
+      <button data-step="4"><b>4</b><span>Instruções ao estudante</span></button>
+    </nav>
+
+    <form id="elenchos-form" novalidate>
+      <section class="screen active" data-screen="1">
+        <div class="screen-heading"><span>PASSO 1 DE 4</span><h2>Contexto, propósito e objetivo</h2><p>Estas informações delimitam a evidência necessária antes que qualquer formato seja escolhido.</p></div>
+        <div class="grid two">
+          <article class="panel">
+            <h3>1. Contexto da turma</h3>
+            <div class="field-row"><fieldset><legend>Modalidade</legend><div class="segmented"><label><input type="radio" name="modality" value="Presencial"><span>Presencial</span></label><label><input type="radio" name="modality" value="EaD" checked><span>EaD</span></label><label><input type="radio" name="modality" value="Híbrida"><span>Híbrida</span></label></div></fieldset><fieldset><legend>Momento</legend><div class="segmented"><label><input type="radio" name="moment" value="Síncrono"><span>Síncrono</span></label><label><input type="radio" name="moment" value="Assíncrono" checked><span>Assíncrono</span></label></div></fieldset></div>
+            <div class="field-row"><label>Curso ou unidade curricular<input name="course" value="Metodologia da Pesquisa"></label><label>Número de estudantes<input name="students" type="number" min="1" value="42"></label></div>
+            <div class="field-row"><label>Tempo disponível<input name="duration" value="1h30 na semana"></label><label>Ambiente<input name="environment" value="Moodle"></label></div>
+            <fieldset><legend>Barreiras informadas pelo ClassTilpass</legend><div class="checks"><label><input type="checkbox" name="barrier" value="Tempo ampliado"><span>Tempo ampliado</span></label><label><input type="checkbox" name="barrier" value="Leitor de tela"><span>Leitor de tela</span></label><label><input type="checkbox" name="barrier" value="Outro modo de resposta"><span>Outro modo de resposta</span></label></div></fieldset>
+          </article>
+          <article class="panel">
+            <h3>2. Finalidade da atividade</h3>
+            <fieldset><legend>Esta atividade serve principalmente para…</legend><div class="purpose-cards"><label><input type="radio" name="purpose" value="Diagnóstica"><span><b>Diagnosticar</b><small>Tornar concepções visíveis antes ou durante o ensino.</small></span></label><label><input type="radio" name="purpose" value="Formativa" checked><span><b>Fazer avançar</b><small>Usar evidência e feedback para ajustar a aprendizagem.</small></span></label><label><input type="radio" name="purpose" value="Somativa"><span><b>Certificar</b><small>Produzir evidência para uma decisão de desempenho.</small></span></label></div></fieldset>
+            <div class="field-row"><label class="toggle-line"><input type="checkbox" name="graded"><span></span>Vale nota</label><label>Número de tentativas<select name="attempts"><option>Repetível</option><option>1 tentativa</option><option>2 tentativas</option><option>Postagem + réplicas</option></select></label></div>
+            <div class="theory-note"><b>Por que perguntamos?</b><span>Uma avaliação só é formativa quando sua evidência é usada para adaptar o ensino.</span><cite>Black e Wiliam (1998); Luckesi</cite></div>
+          </article>
+        </div>
+        <article class="panel objective-panel">
+          <h3>3. Objetivo de aprendizagem</h3>
+          <label>Ao final, o estudante será capaz de…<textarea name="objective" rows="3">argumentar, com base em evidências, por que testar-se é uma estratégia de estudo mais eficaz do que apenas reler o material.</textarea></label>
+          <div class="objective-analysis"><div><span>Verbo identificado</span><strong id="verb-output">argumentar</strong></div><div><span>Processo de Bloom sugerido</span><select name="bloom"><option>Lembrar</option><option>Entender</option><option>Aplicar</option><option>Analisar</option><option selected>Avaliar</option><option>Criar</option></select></div><fieldset><legend>Tipo de conhecimento</legend><div class="segmented"><label><input type="radio" name="knowledge" value="Factual"><span>Factual</span></label><label><input type="radio" name="knowledge" value="Conceitual" checked><span>Conceitual</span></label><label><input type="radio" name="knowledge" value="Procedimental"><span>Procedimental</span></label><label><input type="radio" name="knowledge" value="Metacognitivo"><span>Metacognitivo</span></label></div></fieldset></div>
+          <label>Erros ou concepções comuns já observados<textarea name="misconceptions" rows="2">“Se eu entendi ao reler, vou lembrar na prova.” Confundir familiaridade com domínio.</textarea></label>
+        </article>
+      </section>
+
+      <section class="screen" data-screen="2">
+        <div class="screen-heading"><span>PASSO 2 DE 4</span><h2>Formato e ferramenta</h2><p>As opções são ordenadas pelo processo cognitivo e pelo contexto informado. A recomendação não substitui a decisão docente.</p></div>
+        <div class="summary-strip" id="context-summary"></div>
+        <div class="grid format-grid"><div id="format-options" class="format-options"></div><aside class="panel sticky"><h3>Onde será aplicada?</h3><div class="checks tools" id="tool-options"></div><div class="theory-note"><b>Liberdade de formato</b><span>O ClassElenchos orienta o que criar e como criar; a atividade pode ser aplicada em qualquer ambiente.</span></div><h3>Combinar com outra atividade?</h3><label class="check-line"><input type="checkbox" name="combineDiagnostic"><span>Antes: questão diagnóstica, sem nota</span></label><label class="check-line"><input type="checkbox" name="combineReflection"><span>Depois: minuto de reflexão</span></label></aside></div>
+      </section>
+
+      <section class="screen" data-screen="3">
+        <div class="screen-heading"><span>PASSO 3 DE 4</span><h2>Construção e verificação do item</h2><p>O editor registra gabarito, erros revelados pelos distratores e feedback; a verificação torna os critérios técnicos visíveis.</p></div>
+        <div class="grid item-grid">
+          <article class="panel"><label>Título da atividade<input name="activityTitle" value="Questão diagnóstica — Reler ou testar-se?"></label><label>Enunciado<textarea name="stem" rows="5">Duas estudantes estudam o mesmo texto por 30 minutos. Ana relê três vezes; Bia lê uma vez e depois tenta responder perguntas sem consultar. Uma semana depois, quem tende a lembrar mais?</textarea></label><h3>Alternativas</h3><div id="alternatives"></div><button class="button secondary small" id="add-alternative" type="button">+ Adicionar alternativa</button></article>
+          <aside><article class="panel"><h3>Verificação do item</h3><div id="validation-list" class="validation-list"></div><p class="source-note">Regras adaptadas de Haladyna, Downing e Rodriguez (2002) e do Inep (2010).</p></article><article class="panel"><h3>Feedback por resposta</h3><label>Se o estudante errar<textarea name="wrongFeedback" rows="4">Reler dá sensação de domínio, mas é a tentativa de recuperar a informação que fortalece a memória. Reveja a evidência e tente novamente.</textarea></label><label>Se o estudante acertar<textarea name="correctFeedback" rows="3">Você identificou a prática de recuperação. Agora explique por que o benefício aparece no longo prazo.</textarea></label></article></aside>
+        </div>
+      </section>
+
+      <section class="screen" data-screen="4">
+        <div class="screen-heading"><span>PASSO 4 DE 4</span><h2>Instruções ao estudante</h2><p>Oito campos tornam propósito, tarefa e critérios explícitos — especialmente quando o professor não está presente para esclarecer dúvidas.</p></div>
+        <div class="grid instruction-grid"><article class="panel"><div class="section-title"><h3>Campos de transparência</h3><button type="button" class="text-button" id="fill-instructions">Preencher com base no projeto</button></div><div id="instruction-fields"></div></article><aside class="preview-card"><span class="eyebrow">PRÉVIA — COMO O ESTUDANTE VERÁ</span><div id="student-preview"></div><div class="export-actions"><button class="button primary" id="copy-button" type="button">Copiar para o Moodle</button><button class="button secondary" id="print-button" type="button">Exportar PDF</button></div></aside></div>
+      </section>
+
+      <div class="navigation"><button class="button secondary" id="back-button" type="button">Voltar</button><div><span id="step-help"></span><button class="button primary" id="next-button" type="button">Próximo: formato</button></div></div>
+    </form>
+  </main>
+
+  <footer class="class-footer" aria-label="Créditos">
+    <div class="class-footer__inner">
+      <span class="class-footer__item class-footer__institution"><img class="class-footer__ifsc" src="https://rgbittencourt.github.io/classacervo/assets/brand/ifsc-institutional-mark.png" alt="Logotipo do IFSC"><span><strong>Instituto Federal de Santa Catarina</strong> · Câmpus Florianópolis-Continente</span></span>
+      <span class="class-footer__separator class-footer__separator--first" aria-hidden="true"></span>
+      <span class="class-footer__item"><span class="class-footer__label">Desenvolvido pelo</span> <strong>Prof. Rogério Bittencourt</strong></span>
+      <span class="class-footer__item class-footer__lab"><img class="class-footer__inovalab" src="https://rgbittencourt.github.io/classacervo/assets/brand/inovalab-signature.png" alt="Logotipo do INOVALAB"></span>
+      <span class="class-footer__separator class-footer__separator--second" aria-hidden="true"></span>
+      <span class="class-footer__item"><span class="class-footer__ecosystem-copy">O <strong>Class<span class="class-name">Elenchos</span></strong> integra o Ecossistema Digital de Aprendizagem <span class="class-name">Class</span> · </span><em>v0.1.0</em> <a href="https://github.com/rgbittencourt/classelenchos" target="_blank" rel="noopener noreferrer" title="github.com/rgbittencourt/classelenchos">GitHub ↗</a></span>
+    </div>
+  </footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
