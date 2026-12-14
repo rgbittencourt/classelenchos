@@ -32,14 +32,20 @@ const schema = {
 export function validateRequest(body = {}) {
   const count = Number(body.count);
   if (!Number.isInteger(count) || count < 1 || count > 20) return 'Escolha entre 1 e 20 questões.';
-  if (String(body.sourceMaterial || '').trim().length < 80) return 'Forneça um conteúdo-base com pelo menos 80 caracteres.';
+  const titleOnly = body.sourceMode === 'titles';
+  const minimum = titleOnly ? 12 : 80;
+  if (String(body.sourceMaterial || '').trim().length < minimum) return titleOnly ? 'Informe o tema e ao menos um tópico.' : 'Forneça um conteúdo-base com pelo menos 80 caracteres.';
   if (String(body.sourceMaterial).length > 30000) return 'O conteúdo-base excede 30 mil caracteres.';
   if (!String(body.objective || '').trim()) return 'Informe o objetivo de aprendizagem.';
   return '';
 }
 
 export function buildPrompt(body) {
-  return `Crie ${body.count} questões em português brasileiro, inteiramente baseadas no conteúdo fornecido.\n\nOBJETIVO: ${body.objective}\nBLOOM: ${body.bloom}\nFORMATO: ${body.selectedFormat}\nFINALIDADE: ${body.purpose}\nCONCEPÇÕES JÁ OBSERVADAS: ${body.misconceptions || 'não informadas'}\n\nCONTEÚDO-BASE:\n${body.sourceMaterial}\n\nRegras: linguagem humana, respeitosa e direta; diversidade cognitiva entre as questões; nenhuma informação externa ao conteúdo-base; sem pegadinhas; uma única resposta defensável nas objetivas; entre 2 e ${Math.min(5, Math.max(2, Number(body.optionCount) || 4))} alternativas quando o formato for objetivo; cada distrator deve representar um erro plausível e receber feedback próprio; o feedback comenta o raciocínio e oferece próximo passo; em verdadeiro/falso, produza feedback específico para as duas escolhas; não elogie genericamente; não atribua intenção, inteligência ou esforço ao estudante.`;
+  const titleOnly = body.sourceMode === 'titles';
+  const scopeRule = titleOnly
+    ? 'Foram fornecidos somente títulos. Crie questões gerais e conceitualmente seguras, sem alegar que um detalhe foi ensinado, sem citar materiais inexistentes e sem inventar dados, exemplos locais ou posições do professor. A nota ao professor deve declarar que profundidade, vocabulário e gabarito precisam ser conferidos contra o ensino realizado.'
+    : 'Use exclusivamente a base fornecida. Não acrescente fatos, definições, dados ou exemplos externos, mesmo que pareçam corretos.';
+  return `Crie ${body.count} questões em português brasileiro.\n\nCURSO OU UNIDADE: ${body.course || 'não informado'}\nTEMA: ${body.topic || 'não informado'}\nTÓPICOS: ${body.topics || 'não informados'}\nOBJETIVO: ${body.objective}\nBLOOM: ${body.bloom}\nFORMATO: ${body.selectedFormat}\nFINALIDADE: ${body.purpose}\nTIPO DE BASE: ${titleOnly ? 'somente títulos e tópicos' : body.sourceMode === 'moodle' ? 'material obtido do Moodle pelo professor' : 'conteúdo ministrado informado pelo professor'}\nCONCEPÇÕES JÁ OBSERVADAS: ${body.misconceptions || 'não informadas'}\n\nBASE DISPONÍVEL:\n${body.sourceMaterial}\n\nRegra de alinhamento: ${scopeRule}\n\nRegras: linguagem humana, respeitosa e direta; diversidade cognitiva entre as questões; sem pegadinhas; uma única resposta defensável nas objetivas; entre 2 e ${Math.min(5, Math.max(2, Number(body.optionCount) || 4))} alternativas quando o formato for objetivo; cada distrator deve representar um erro plausível e receber feedback próprio; o feedback comenta o raciocínio e oferece próximo passo; em verdadeiro/falso, produza feedback específico para as duas escolhas; não elogie genericamente; não atribua intenção, inteligência ou esforço ao estudante.`;
 }
 
 export default {
