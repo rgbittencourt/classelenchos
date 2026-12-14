@@ -1,4 +1,4 @@
-import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildItemDraft, buildQuestionSet, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, timeComponentCatalog, estimateTimeComponent, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml, buildUsePlan, assessUseMode, buildMoodleGift, buildH5pPackage, buildScormPackage, buildSpacingSchedule, buildClassPuenteManifest, buildInterpretationGuide } from './src/core.js';
+import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildItemDraft, buildQuestionSet, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, timeComponentCatalog, estimateTimeComponent, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml, buildUsePlan, assessUseMode, buildMoodleGift, buildH5pPackage, buildScormPackage, buildSpacingSchedule, buildClassPuenteManifest, buildInterpretationGuide, educationalTextFromJson } from './src/core.js';
 
 const form = document.querySelector('#elenchos-form');
 const screens = [...document.querySelectorAll('.screen')];
@@ -87,24 +87,6 @@ function renderSourceMode() {
       : fromAcervo
         ? 'A IA usará o conteúdo pedagógico selecionado no ClassAcervo e entregará as questões como rascunho para revisão docente.'
       : 'A IA usará somente o conteúdo ministrado informado, com gabaritos e feedbacks para revisão docente.';
-}
-
-function educationalTextFromJson(value) {
-  const lines = [];
-  const seen = new Set();
-  const blocked = /token|secret|password|credential|authorization|api.?key|base64|image|thumbnail|avatar|url|href/i;
-  function visit(node, key = '', depth = 0) {
-    if (depth > 12 || blocked.test(key)) return;
-    if (typeof node === 'string') {
-      const text = node.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-      if (text.length >= 3 && text.length <= 12000 && !/^https?:\/\//i.test(text) && !seen.has(text)) { seen.add(text); lines.push(key ? `${key}: ${text}` : text); }
-      return;
-    }
-    if (Array.isArray(node)) return node.forEach((item) => visit(item, key, depth + 1));
-    if (node && typeof node === 'object') Object.entries(node).forEach(([childKey, child]) => visit(child, childKey, depth + 1));
-  }
-  visit(value);
-  return lines.join('\n');
 }
 
 function materialText(raw, name, type = '') {
