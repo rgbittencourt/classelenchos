@@ -23,6 +23,8 @@ export function normalizeProjectSnapshot(snapshot = {}) {
     selectedFormat,
     data: { ...snapshot.data, selectedFormat },
     alternatives: Array.isArray(snapshot.alternatives) ? snapshot.alternatives.map((alternative) => ({ ...alternative, feedback: typeof alternative.feedback === 'string' ? alternative.feedback : '' })) : [],
+    questions: Array.isArray(snapshot.questions) ? snapshot.questions : (Array.isArray(snapshot.data.questions) ? snapshot.data.questions : []),
+    currentQuestionIndex: Math.max(0, Number(snapshot.currentQuestionIndex) || 0),
     instructionOverrides: snapshot.instructionOverrides && typeof snapshot.instructionOverrides === 'object' && !Array.isArray(snapshot.instructionOverrides) ? snapshot.instructionOverrides : {}
   };
 }
@@ -136,11 +138,34 @@ export function buildItemDraft(state = {}) {
   return { ...base, stem: `Duas pessoas precisam decidir como agir em uma situação relacionada ao conteúdo estudado${course}. Uma delas considera que ${misconception}; a outra procura evidências antes de concluir. Qual alternativa apresenta o raciocínio mais consistente com este objetivo: ${objective}?` };
 }
 
+export function buildQuestionSet(state = {}, requestedCount = 5) {
+  const count = Math.min(20, Math.max(1, Number(requestedCount) || 5));
+  const objective = sentence(state.objective || 'explicar a ideia central estudada');
+  const source = String(state.sourceMaterial || '').trim();
+  if (source.length < 40) throw new Error('Informe primeiro o conteúdo-base, texto, caso ou conceitos que devem sustentar as questões.');
+  const misconception = misconceptionIdea(state.misconceptions || 'uma interpretação plausível, mas incompleta');
+  const lenses = [
+    ['Compreensão essencial', `Com base no conteúdo-base, qual ideia é indispensável para ${objective}? Explique com suas palavras e indique o trecho, dado ou princípio que sustenta sua resposta.`],
+    ['Aplicação em contexto', `Imagine uma situação nova em que seja necessário ${objective}. Que decisão seria mais defensável? Use uma evidência do conteúdo-base para justificar.`],
+    ['Exame de uma concepção', `Uma pessoa afirma que ${misconception}. Em que ponto esse raciocínio se sustenta ou falha? Responda usando uma evidência do conteúdo-base.`],
+    ['Comparação de explicações', `Compare duas explicações possíveis para o problema estudado. Qual delas permite ${objective} com mais consistência? Explicite o critério usado.`],
+    ['Transferência', `Em um contexto diferente do exemplo estudado, como você usaria o que aprendeu para ${objective}? Mostre o caminho do raciocínio.`],
+    ['Limites da conclusão', 'Que conclusão o conteúdo-base permite sustentar e qual conclusão ainda não permite? Justifique os dois limites.'],
+    ['Relação entre ideias', `Escolha duas ideias do conteúdo-base e explique como a relação entre elas ajuda a ${objective}.`],
+    ['Tomada de posição', 'Que posição você defenderia diante do problema apresentado no conteúdo-base? Apresente uma razão, uma evidência e uma possível objeção.']
+  ];
+  const choiceFormat = ['retrieval', 'multiple-choice', 'two-tier', 'confidence', 'peer-instruction'].includes(state.selectedFormat);
+  return Array.from({ length: count }, (_, index) => {
+    const [label, stem] = lenses[index % lenses.length];
+    return { id: `item-${Date.now()}-${index + 1}`, title: `${index + 1}. ${label}`, stem, alternatives: choiceFormat ? Array.from({ length: 3 }, () => ({ text: '', correct: false, misconception: '', feedback: '' })) : [], wrongFeedback: `Sua resposta ainda não torna visível a evidência necessária para ${objective}. Volte ao conteúdo-base, localize o ponto que sustenta sua conclusão e tente novamente explicando a relação.`, correctFeedback: `Sua resposta mobiliza uma evidência pertinente para ${objective}. Agora verifique se o mesmo raciocínio se mantém em outra situação.`, formatDetails: {}, sourceAnchor: source.slice(0, 240) };
+  });
+}
+
 const editorModels = {
   retrieval: ['Recuperação sem consulta', 'Prepare perguntas curtas que façam o estudante buscar a informação na memória. Evite velocidade como critério.', [['retrievalEvidence', 'Evidência que a resposta deve tornar visível', 'Que ideia, relação ou informação precisa ser recuperada?'], ['retrievalRetry', 'Como acontecerá a nova tentativa?', 'Descreva o intervalo, o feedback e o que muda na tentativa seguinte.']]],
   'multiple-choice': ['Distratores com sentido', 'Cada alternativa incorreta deve representar um raciocínio plausível, não uma armadilha.', [['expectedEvidence', 'Por que a resposta correta é defensável?', 'Registre a evidência ou o princípio que sustenta o gabarito.']]],
   'two-tier': ['Dois níveis de raciocínio', 'O primeiro nível registra a resposta; o segundo pergunta qual razão a sustenta.', [['levelTwoPrompt', 'Pergunta do segundo nível', 'Qual razão explica melhor sua resposta?'], ['levelTwoCorrectReason', 'Razão esperada', 'Explique o vínculo entre a evidência e a resposta.'], ['levelTwoDistractorReason', 'Razão alternativa plausível', 'Registre uma justificativa que revele uma concepção comum.'], ['levelTwoFeedbackCorrect', 'Feedback para resposta e razão consistentes', 'Reconheça a relação demonstrada e proponha uma transferência.'], ['levelTwoFeedbackMisconception', 'Feedback para razão baseada na concepção comum', 'Nomeie o raciocínio revelado e indique o que comparar antes da nova tentativa.']]],
-  'true-false': ['Julgamento com justificativa', 'Sem justificativa, o estudante tem 50% de chance de acertar ao acaso. A evidência está na razão apresentada.', [['statement', 'Afirmação que será examinada', 'Escreva uma afirmação que revele uma concepção relevante, sem usar pegadinha.'], ['expectedJudgment', 'Julgamento esperado', 'A afirmação se sustenta? Em quais condições?'], ['requiredJustification', 'Evidência exigida na justificativa', 'O que precisa aparecer para demonstrar compreensão?']]],
+  'true-false': ['Julgamento com justificativa', 'Sem justificativa, o estudante tem 50% de chance de acertar ao acaso. A evidência está na razão apresentada.', [['statement', 'Afirmação que será examinada', 'Escreva uma afirmação que revele uma concepção relevante, sem usar pegadinha.'], ['expectedJudgment', 'Julgamento esperado', 'A afirmação se sustenta? Em quais condições?'], ['requiredJustification', 'Evidência exigida na justificativa', 'O que precisa aparecer para demonstrar compreensão?'], ['trueFeedback', 'Feedback para quem marcar Verdadeiro', 'Explique o que essa escolha revela e indique o próximo passo.'], ['falseFeedback', 'Feedback para quem marcar Falso', 'Explique o que essa escolha revela e indique o próximo passo.']]],
   'fill-blanks': ['Uma ideia por lacuna', 'Use lacunas apenas para termos ou relações essenciais e aceite variantes que preservem o significado.', [['sentenceWithBlank', 'Frase com a lacuna', 'Use ______ para marcar uma única ideia ausente.'], ['acceptedAnswers', 'Respostas e sinônimos aceitos', 'Liste as variantes equivalentes que não devem ser marcadas como erro.'], ['blankContext', 'Contexto que evita ambiguidade', 'Que informação permite inferir a resposta sem adivinhação?']]],
   matching: ['Relações homogêneas', 'Mantenha os elementos do mesmo tipo e ofereça mais opções que pares para reduzir o acerto por eliminação.', [['matchingPairs', 'Pares ou sequência esperada', 'Ex.: conceito → definição; etapa 1 → ação correspondente.'], ['matchingDistractors', 'Opções adicionais plausíveis', 'Inclua opções do mesmo domínio que exijam compreensão da relação.'], ['matchingExplanation', 'Relação que será explicada', 'Qual associação o estudante deverá justificar depois de organizar os pares?']]],
   crossword: ['Vocabulário para recuperar', 'Use apenas como revisão de baixo risco. As pistas devem exigir significado, não detalhes triviais.', [['crosswordTerms', 'Termos e respostas', 'Liste um termo por linha.'], ['crosswordClues', 'Pistas conceituais', 'Escreva pistas que recuperem o significado de cada termo.'], ['crosswordConnection', 'Conexão posterior', 'Que dois termos o estudante deverá relacionar após completar a cruzadinha?']]],
@@ -334,6 +359,10 @@ export function reviewHumanization(text = '') {
 const xmlEscape = (value = '') => String(value).replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[character]);
 
 export function buildMoodleXml(state = {}) {
+  if (Array.isArray(state.questions) && state.questions.length) {
+    const blocks = state.questions.map((question) => buildMoodleXml({ ...state, ...question, activityTitle: question.activityTitle || question.title, questions: [] }).match(/  <question type="(?!category)[\s\S]*?<\/question>/)?.[0]).filter(Boolean);
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<quiz>\n  <question type="category">\n    <category><text>$course$/top/ClassElenchos</text></category>\n  </question>\n${blocks.join('\n')}\n</quiz>`;
+  }
   const title = state.activityTitle || 'Atividade ClassElenchos';
   const format = formatCatalog.find((item) => item.id === state.selectedFormat);
   const objectiveFormats = ['retrieval', 'multiple-choice', 'two-tier', 'confidence', 'peer-instruction'];
@@ -350,7 +379,9 @@ export function buildMoodleXml(state = {}) {
   if (state.selectedFormat === 'true-false') {
     questionType = 'truefalse';
     const isTrue = !/falso|não se sustenta/i.test(details.expectedJudgment || '');
-    typeBody = `    <answer fraction="${isTrue ? 100 : 0}" format="html"><text>true</text><feedback format="html"><text>${xmlEscape(state.correctFeedback || '')}</text></feedback></answer>\n    <answer fraction="${isTrue ? 0 : 100}" format="html"><text>false</text><feedback format="html"><text>${xmlEscape(state.wrongFeedback || '')}</text></feedback></answer>`;
+    const trueFeedback = details.trueFeedback || (isTrue ? state.correctFeedback : state.wrongFeedback) || '';
+    const falseFeedback = details.falseFeedback || (isTrue ? state.wrongFeedback : state.correctFeedback) || '';
+    typeBody = `    <answer fraction="${isTrue ? 100 : 0}" format="html"><text>true</text><feedback format="html"><text>${xmlEscape(trueFeedback)}</text></feedback></answer>\n    <answer fraction="${isTrue ? 0 : 100}" format="html"><text>false</text><feedback format="html"><text>${xmlEscape(falseFeedback)}</text></feedback></answer>`;
   }
   if (['fill-blanks', 'short-answer'].includes(state.selectedFormat)) {
     const accepted = String(details.acceptedAnswers || '').split(/[;\n]/).map((answer) => answer.trim()).filter(Boolean);
@@ -386,6 +417,7 @@ ${typeBody}
 const giftEscape = (value = '') => String(value).replace(/([~=#{}:])/g, '\\$1').replace(/\n/g, ' ');
 
 export function buildMoodleGift(state = {}) {
+  if (Array.isArray(state.questions) && state.questions.length) return state.questions.map((question) => buildMoodleGift({ ...state, ...question, activityTitle: question.activityTitle || question.title, questions: [] }).replace(/^\$CATEGORY: ClassElenchos\s*/m, '').trim()).join('\n\n').replace(/^/, '$CATEGORY: ClassElenchos\n\n') + '\n';
   const title = giftEscape(state.activityTitle || 'Atividade ClassElenchos');
   const stem = giftEscape(state.stem || '');
   const alternatives = (state.alternatives || []).filter((alternative) => alternative.text?.trim());
