@@ -1,0 +1,8 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "classelenchos-api",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-14",
+  "secrets": { "required": ["OPENAI_API_KEY"] },
+  "vars": { "OPENAI_MODEL": "gpt-6.2-sol" }
+}
