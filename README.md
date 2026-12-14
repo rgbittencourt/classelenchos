@@ -84,6 +84,10 @@ ClassAuthor, ClassTilpass, Uhuu! e Rubricas ainda não importam automaticamente 
 - o registro de piloto guarda contexto, hipótese, critério de decisão e mudança realizada, sem dados pessoais;
 - os indicadores ajudam a revisar o item, mas não substituem análise docente nem constituem, por si sós, validação científica do produto.
 
+## Continuidade
+
+As próximas implementações e os limites de responsabilidade entre ClassElenchos e ClassSaga estão registrados em [ROADMAP.md](ROADMAP.md).
+
 ## Autoria
 
 Desenvolvido pelo Prof. Rogério Bittencourt, INOVALAB — Instituto Federal de Santa Catarina, Câmpus Florianópolis-Continente.
