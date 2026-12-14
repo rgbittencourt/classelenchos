@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildFeedback, buildItemDraft, buildQuestionSet, humanizeText, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, estimateTimeComponent, parseAvailableMinutes, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml, buildUsePlan, assessUseMode, buildMoodleGift, buildH5pPackage, buildScormPackage, buildSpacingSchedule, buildClassPuenteManifest, buildInterpretationGuide } from '../src/core.js';
+import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildFeedback, buildItemDraft, buildQuestionSet, humanizeText, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, estimateTimeComponent, parseAvailableMinutes, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml, buildUsePlan, assessUseMode, buildMoodleGift, buildH5pPackage, buildScormPackage, buildSpacingSchedule, buildClassPuenteManifest, buildInterpretationGuide, educationalTextFromJson } from '../src/core.js';
 
 test('infere o nível de Bloom a partir do verbo do objetivo', () => {
   assert.deepEqual(inferObjective('Argumentar com base em evidências'), { verb: 'argumentar', bloom: 'Avaliar' });
@@ -70,6 +70,13 @@ test('permite roteiro geral baseado somente em tema e tópicos', () => {
   const items = buildQuestionSet({ sourceMode: 'titles', topic: 'Fotossíntese', topics: 'Clorofila', objective: 'explicar transformações de energia' }, 2);
   assert.equal(items.length, 2);
   assert.match(items[0].sourceAnchor, /Fotossíntese/);
+});
+
+test('extrai texto pedagógico de JSON e ignora campos sensíveis', () => {
+  const text = educationalTextFromJson({ title: 'Unidade 1', blocks: [{ text: 'Conceito trabalhado em aula.' }], token: 'segredo', image: 'base64' });
+  assert.match(text, /Unidade 1/);
+  assert.match(text, /Conceito trabalhado/);
+  assert.doesNotMatch(text, /segredo|base64/);
 });
 
 test('transforma concepção citada em frase natural', () => {
