@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 0.20.1 — 14 de dezembro de 2026
+
+- seleção simultânea de vários materiais para uma mesma avaliação;
+- novos arquivos podem ser acrescentados em etapas sem apagar os anteriores;
+- conteúdo separado por fonte e lista visível dos arquivos reunidos;
+- limites por arquivo, por seleção e por recorte total para manter a geração focada.
+
 ## 0.20.0 — 14 de dezembro de 2026
 
 - campo próprio para tema, tópicos e subtópicos da atividade;
