@@ -67,7 +67,7 @@ function renderSourceMode() {
   const messages = {
     titles: '<b>O que isso permite:</b><span>A IA cria questões gerais sobre os títulos informados. O professor deverá conferir conceitos, profundidade e vocabulário, pois o ClassElenchos não conhece o que foi efetivamente ensinado.</span>',
     material: '<b>Melhor alinhamento pedagógico:</b><span>Inclua definições, relações, exemplos, dados e limites trabalhados. A IA será instruída a não ultrapassar essa base.</span>',
-    moodle: '<b>Sem senha e sem administrador:</b><span>Importe HTML, TXT ou Markdown obtido com seu próprio acesso docente, ou cole o conteúdo. Nada é enviado ao Moodle.</span>'
+    moodle: '<b>Importação local, não conexão:</b><span>Importe HTML, TXT ou Markdown obtido com seu próprio acesso docente, ou cole o conteúdo. O ClassElenchos não consulta o Moodle.</span>'
   };
   $('#source-guidance').innerHTML = messages[mode];
   const importedNames = String(form.elements.moodleMaterialNames?.value || '').split('\n').map((name) => name.trim()).filter(Boolean);
