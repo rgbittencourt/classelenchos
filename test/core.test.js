@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildFeedback, buildItemDraft, humanizeText, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, estimateTimeComponent, parseAvailableMinutes, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml, buildUsePlan, assessUseMode, buildMoodleGift, buildH5pPackage, buildScormPackage, buildSpacingSchedule, buildClassPuenteManifest, buildInterpretationGuide } from '../src/core.js';
+import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildFeedback, buildItemDraft, buildQuestionSet, humanizeText, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, estimateTimeComponent, parseAvailableMinutes, assessTimeFit, normalizeProjectSnapshot, buildMoodleXml, buildUsePlan, assessUseMode, buildMoodleGift, buildH5pPackage, buildScormPackage, buildSpacingSchedule, buildClassPuenteManifest, buildInterpretationGuide } from '../src/core.js';
 
 test('infere o nível de Bloom a partir do verbo do objetivo', () => {
   assert.deepEqual(inferObjective('Argumentar com base em evidências'), { verb: 'argumentar', bloom: 'Avaliar' });
@@ -53,6 +53,17 @@ test('rascunho muda conforme o formato escolhido', () => {
   const caseItem = buildItemDraft({ selectedFormat: 'case', objective: 'analisar uma decisão' });
   assert.match(forum.stem, /posição você defenderia/);
   assert.match(caseItem.stem, /O que você recomendaria/);
+});
+
+test('cria um conjunto com quantidade escolhida e variedade cognitiva', () => {
+  const questions = buildQuestionSet({ selectedFormat: 'multiple-choice', objective: 'analisar evidências', sourceMaterial: 'Este conteúdo-base apresenta conceitos, dados, relações e exemplos suficientes para orientar a elaboração.' }, 6);
+  assert.equal(questions.length, 6);
+  assert.equal(new Set(questions.map((question) => question.title.replace(/^\d+\. /, ''))).size, 6);
+  assert.ok(questions.every((question) => question.alternatives.length === 3));
+});
+
+test('não inventa questões sem conteúdo-base', () => {
+  assert.throws(() => buildQuestionSet({ objective: 'analisar evidências', sourceMaterial: 'pouco' }, 5), /conteúdo-base/);
 });
 
 test('transforma concepção citada em frase natural', () => {
@@ -141,6 +152,16 @@ test('exporta questão objetiva com gabarito e feedback em Moodle XML', () => {
   assert.match(xml, /Compare novamente as duas evidências/);
 });
 
+test('exporta todas as questões do conjunto no mesmo Moodle XML', () => {
+  const xml = buildMoodleXml({ selectedFormat: 'multiple-choice', questions: [
+    { title: 'Questão 1', stem: 'Primeira?', alternatives: [{ text: 'A', correct: true }, { text: 'B', correct: false }] },
+    { title: 'Questão 2', stem: 'Segunda?', alternatives: [{ text: 'C', correct: false }, { text: 'D', correct: true }] }
+  ] });
+  assert.equal((xml.match(/question type="multichoice"/g) || []).length, 2);
+  assert.match(xml, /Questão 1/);
+  assert.match(xml, /Questão 2/);
+});
+
 test('prioriza o feedback específico de cada alternativa no Moodle XML', () => {
   const xml = buildMoodleXml({ selectedFormat: 'multiple-choice', stem: 'Escolha e justifique.', alternatives: [{ text: 'A', correct: true, feedback: 'Feedback exclusivo da alternativa A.' }, { text: 'B', correct: false, feedback: 'Feedback exclusivo da alternativa B.' }], correctFeedback: 'Geral correto', wrongFeedback: 'Geral incorreto' });
   assert.match(xml, /Feedback exclusivo da alternativa A/);
@@ -186,11 +207,13 @@ test('exporta propostas abertas como questão dissertativa do Moodle', () => {
 });
 
 test('preserva tipos verdadeiro-falso, resposta curta e associação no Moodle XML', () => {
-  const trueFalse = buildMoodleXml({ selectedFormat: 'true-false', stem: 'Examine.', formatDetails: { 'true-false': { expectedJudgment: 'Falso' } } });
+  const trueFalse = buildMoodleXml({ selectedFormat: 'true-false', stem: 'Examine.', formatDetails: { 'true-false': { expectedJudgment: 'Falso', trueFeedback: 'Reveja a condição.', falseFeedback: 'Você identificou a exceção.' } } });
   const short = buildMoodleXml({ selectedFormat: 'short-answer', stem: 'Nomeie.', formatDetails: { 'short-answer': { acceptedAnswers: 'fotossíntese; fotossintese' } } });
   const matching = buildMoodleXml({ selectedFormat: 'matching', stem: 'Associe.', formatDetails: { matching: { matchingPairs: 'Conceito A -> Definição A\nConceito B -> Definição B' } } });
   assert.match(trueFalse, /question type="truefalse"/);
   assert.match(trueFalse, /answer fraction="100"[^>]*><text>false/);
+  assert.match(trueFalse, /Reveja a condição/);
+  assert.match(trueFalse, /Você identificou a exceção/);
   assert.match(short, /question type="shortanswer"/);
   assert.match(short, /fotossíntese/);
   assert.match(matching, /question type="matching"/);
@@ -229,7 +252,7 @@ test('calcula tempo dos formatos participativos', () => {
 });
 
 test('oferece editores específicos para os novos formatos', () => {
-  assert.deepEqual(getFormatEditorModel('true-false').fields.map((field) => field.name), ['statement', 'expectedJudgment', 'requiredJustification']);
+  assert.deepEqual(getFormatEditorModel('true-false').fields.map((field) => field.name), ['statement', 'expectedJudgment', 'requiredJustification', 'trueFeedback', 'falseFeedback']);
   assert.ok(getFormatEditorModel('fill-blanks').fields.some((field) => field.name === 'acceptedAnswers'));
   assert.ok(getFormatEditorModel('matching').fields.some((field) => field.name === 'matchingPairs'));
   assert.ok(getFormatEditorModel('crossword').fields.some((field) => field.name === 'crosswordClues'));
