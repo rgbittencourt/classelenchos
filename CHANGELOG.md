@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 0.21.0 — 14 de dezembro de 2026
+
+- nova fonte “Conteúdo do ClassAcervo”;
+- importação de um ou vários arquivos JSON, além de TXT, Markdown e HTML;
+- extração de texto pedagógico de projetos JSON, ignorando credenciais, imagens e metadados técnicos;
+- recebimento direto do projeto escolhido no ClassAcervo por comunicação segura entre abas.
+
 ## 0.20.2 — 14 de dezembro de 2026
 
 - removido o endereço do curso, pois a versão atual não consulta o Moodle;
