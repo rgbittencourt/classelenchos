@@ -163,6 +163,24 @@ export function buildQuestionSet(state = {}, requestedCount = 5) {
   });
 }
 
+export function educationalTextFromJson(value) {
+  const lines = [];
+  const seen = new Set();
+  const blocked = /token|secret|password|credential|authorization|api.?key|base64|image|thumbnail|avatar|url|href/i;
+  function visit(node, key = '', depth = 0) {
+    if (depth > 12 || blocked.test(key)) return;
+    if (typeof node === 'string') {
+      const text = node.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      if (text.length >= 3 && text.length <= 12000 && !/^https?:\/\//i.test(text) && !seen.has(text)) { seen.add(text); lines.push(key ? `${key}: ${text}` : text); }
+      return;
+    }
+    if (Array.isArray(node)) return node.forEach((item) => visit(item, key, depth + 1));
+    if (node && typeof node === 'object') Object.entries(node).forEach(([childKey, child]) => visit(child, childKey, depth + 1));
+  }
+  visit(value);
+  return lines.join('\n');
+}
+
 const editorModels = {
   retrieval: ['Recuperação sem consulta', 'Prepare perguntas curtas que façam o estudante buscar a informação na memória. Evite velocidade como critério.', [['retrievalEvidence', 'Evidência que a resposta deve tornar visível', 'Que ideia, relação ou informação precisa ser recuperada?'], ['retrievalRetry', 'Como acontecerá a nova tentativa?', 'Descreva o intervalo, o feedback e o que muda na tentativa seguinte.']]],
   'multiple-choice': ['Distratores com sentido', 'Cada alternativa incorreta deve representar um raciocínio plausível, não uma armadilha.', [['expectedEvidence', 'Por que a resposta correta é defensável?', 'Registre a evidência ou o princípio que sustenta o gabarito.']]],
