@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildFeedback, buildItemDraft, humanizeText, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, estimateTimeComponent } from '../src/core.js';
+import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildFeedback, buildItemDraft, humanizeText, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, estimateTimeComponent, parseAvailableMinutes, assessTimeFit } from '../src/core.js';
 
 test('infere o nível de Bloom a partir do verbo do objetivo', () => {
   assert.deepEqual(inferObjective('Argumentar com base em evidências'), { verb: 'argumentar', bloom: 'Avaliar' });
@@ -94,6 +94,18 @@ test('calcula exercícios, projetos e avaliações da planilha', () => {
   assert.deepEqual(pickTime(estimateTimeComponent('problemSolving', { count: 2, pages: 3 })), { eia: 2, ela: 12, total: 14 });
   assert.deepEqual(pickTime(estimateTimeComponent('groupProject', { count: 1, weeks: 2, size: 2 })), { eia: 4, ela: 10, total: 14 });
   assert.deepEqual(pickTime(estimateTimeComponent('quiz', { count: 2, minutes: 30 })), { eia: 1, ela: 1, total: 2 });
+});
+
+test('compara a carga calculada com o tempo informado pelo professor', () => {
+  assert.equal(parseAvailableMinutes('1h30 na semana'), 90);
+  assert.equal(parseAvailableMinutes('45 minutos'), 45);
+  assert.equal(assessTimeFit('1h30 na semana', 2).status, 'over');
+  assert.equal(assessTimeFit('2h', 1.5).status, 'within');
+});
+
+test('leva o tempo calculado para a instrução do estudante', () => {
+  const instructions = buildStudentInstructions({ objective: 'analisar um caso', estimatedTimeLabel: '1h20min' });
+  assert.match(instructions.fields.find(([label]) => label === 'Quando e quanto')[1], /1h20min/);
 });
 
 function pickTime(value) {

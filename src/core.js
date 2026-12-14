@@ -167,6 +167,24 @@ export function estimateTimeComponent(componentId, inputs = {}) {
   return { id: componentId, group: model.group, label: model.label, fields: model.fields, values, eia, ela, total: roundHours(eia + ela), note: model.note };
 }
 
+export function parseAvailableMinutes(text = '') {
+  const normalized = String(text).toLocaleLowerCase('pt-BR').replace(',', '.');
+  const hours = Number(normalized.match(/(\d+(?:\.\d+)?)\s*h/)?.[1] || 0);
+  const compactMinutes = normalized.match(/\d+(?:\.\d+)?\s*h\s*(\d{1,2})/)?.[1];
+  const minutes = Number(compactMinutes || normalized.match(/(\d+)\s*min/)?.[1] || 0);
+  if (!hours && !minutes) return null;
+  return Math.round(hours * 60 + minutes);
+}
+
+export function assessTimeFit(durationText = '', totalHours = 0) {
+  const availableMinutes = parseAvailableMinutes(durationText);
+  const estimatedMinutes = Math.round(Math.max(0, totalHours) * 60);
+  if (availableMinutes === null) return { status: 'unknown', availableMinutes: null, estimatedMinutes, differenceMinutes: null, message: 'Informe o tempo disponível com horas ou minutos para comparar a carga planejada.' };
+  const differenceMinutes = estimatedMinutes - availableMinutes;
+  if (differenceMinutes > 0) return { status: 'over', availableMinutes, estimatedMinutes, differenceMinutes, message: `A atividade ultrapassa o tempo disponível em cerca de ${differenceMinutes} minutos. Reduza a carga ou distribua-a em mais de um momento.` };
+  return { status: 'within', availableMinutes, estimatedMinutes, differenceMinutes, message: `A estimativa cabe no tempo informado, com margem aproximada de ${Math.abs(differenceMinutes)} minutos.` };
+}
+
 export function buildStudentInstructions(state) {
   const title = state.activityTitle || `Atividade de ${state.course || 'aprendizagem'}`;
   const objective = sentence(state.objective || 'mostrar o que você compreendeu');
@@ -176,7 +194,7 @@ export function buildStudentInstructions(state) {
     ['Para que serve', state.studentPurpose || `Nesta atividade, você vai ${objective}. O que você produzir ajudará a identificar o que já está consistente e qual deve ser o próximo passo da aprendizagem.`],
     ['O que fazer', state.studentTask || `1. Leia a situação inteira antes de responder.\n2. Produza sua resposta${format ? ` no formato “${format.title}”` : ''} e mostre o raciocínio usado.\n3. Antes de enviar, releia os critérios e revise o que puder ficar mais claro.`],
     ['Como fazer', state.studentHow || 'Use palavras próprias e apoie sua resposta em conceitos, dados ou exemplos pertinentes. Não basta apresentar a conclusão: mostre o caminho que levou você até ela.'],
-    ['Quando e quanto', state.studentWhen || `Reserve cerca de ${state.duration || '30 minutos'}. O prazo será informado no ambiente da atividade; se precisar de apoio ou adaptação, procure o professor antes do encerramento.`],
+    ['Quando e quanto', state.studentWhen || `Reserve cerca de ${state.estimatedTimeLabel || state.duration || '30 minutos'}. O prazo será informado no ambiente da atividade; se precisar de apoio ou adaptação, procure o professor antes do encerramento.`],
     ['Como será avaliado', state.studentCriteria || (state.graded ? 'A atividade vale nota. A avaliação observará o alinhamento ao objetivo, o uso de evidências, a clareza do raciocínio e a revisão da resposta.' : 'A atividade não vale nota. Ela será usada para orientar o feedback e a retomada do conteúdo; errar faz parte do diagnóstico e você poderá rever sua resposta.')],
     ['Exemplo', state.studentExample || 'Uma boa resposta não apenas afirma uma conclusão. Ela apresenta a ideia central, mostra uma evidência concreta e explica por que essa evidência sustenta a conclusão.'],
     ['Retorno', state.studentFeedback || 'O retorno indicará o que sua resposta já demonstra, o ponto que precisa de atenção e uma ação concreta para avançar. Quando houver nova tentativa, use esse retorno para revisar o raciocínio.'],

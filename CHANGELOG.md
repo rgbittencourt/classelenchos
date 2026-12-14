@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 0.6.0 — 14 de dezembro de 2026
+
+- compara a carga calculada com o tempo disponível informado pelo professor;
+- apresenta aviso humanizado quando a atividade ultrapassa o tempo disponível;
+- leva automaticamente o tempo total calculado para as instruções destinadas ao estudante.
+
 ## 0.5.0 — 14 de dezembro de 2026
 
 - Adota como referência principal os coeficientes brasileiros da planilha de Rogério Bittencourt.

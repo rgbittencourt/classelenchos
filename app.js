@@ -1,4 +1,4 @@
-import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildItemDraft, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, timeComponentCatalog, estimateTimeComponent } from './src/core.js';
+import { analyzeObjective, inferObjective, rankFormats, validateItem, buildStudentInstructions, buildItemDraft, reviewHumanization, getFormatEditorModel, getDestinationGuidance, estimateActivityTime, timeComponentCatalog, estimateTimeComponent, assessTimeFit } from './src/core.js';
 
 const form = document.querySelector('#elenchos-form');
 const screens = [...document.querySelectorAll('.screen')];
@@ -19,6 +19,16 @@ let selectedTimeComponent = 'academicReading';
 
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value = '') => String(value).replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[character]);
+const formatHours = (hours) => `${Math.floor(hours)}h${String(Math.round((hours % 1) * 60)).padStart(2, '0')}min`;
+
+function currentTimeSummary() {
+  const formatId = form.querySelector('[name="format"]:checked')?.value || 'multiple-choice';
+  const base = estimateActivityTime(formatId, timeDetails[formatId]);
+  const added = timeComponents.map((item) => estimateTimeComponent(item.id, item.values));
+  const eia = base.eia + added.reduce((sum, item) => sum + item.eia, 0);
+  const ela = base.ela + added.reduce((sum, item) => sum + item.ela, 0);
+  return { eia, ela, total: eia + ela, label: formatHours(eia + ela) };
+}
 
 function values() {
   const data = Object.fromEntries(new FormData(form));
@@ -30,6 +40,9 @@ function values() {
   data.formatDetails = formatDetails;
   data.timeDetails = timeDetails;
   data.timeComponents = timeComponents;
+  const timeSummary = currentTimeSummary();
+  data.estimatedTime = timeSummary.total;
+  data.estimatedTimeLabel = timeSummary.label;
   return { ...data, ...instructionOverrides };
 }
 
@@ -130,7 +143,6 @@ function renderDestinationGuidance() {
   $('#destination-guidance').innerHTML = destination ? `<div class="destination-card"><span class="eyebrow">DESTINO CONTEXTUAL</span><b>${escapeHtml(destination.name)}</b><p>${escapeHtml(destination.note)}</p><a href="${destination.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(destination.action)}</a></div>` : '';
 }
 
-const formatHours = (hours) => `${Math.floor(hours)}h${String(Math.round((hours % 1) * 60)).padStart(2, '0')}min`;
 function renderTimeEstimator() {
   const formatId = values().selectedFormat || 'multiple-choice';
   const estimate = estimateActivityTime(formatId, timeDetails[formatId]);
@@ -139,9 +151,10 @@ function renderTimeEstimator() {
   const added = timeComponents.map((item) => estimateTimeComponent(item.id, item.values));
   const eia = estimate.eia + added.reduce((sum, item) => sum + item.eia, 0);
   const ela = estimate.ela + added.reduce((sum, item) => sum + item.ela, 0);
+  const fit = assessTimeFit(form.elements.duration.value, eia + ela);
   const groups = Object.entries(timeComponentCatalog).reduce((result, entry) => { (result[entry[1].group] ||= []).push(entry); return result; }, {});
   const options = Object.entries(groups).map(([group, items]) => `<optgroup label="${escapeHtml(group)}">${items.map(([id, item]) => `<option value="${id}" ${id === selectedTimeComponent ? 'selected' : ''}>${escapeHtml(item.label)}</option>`).join('')}</optgroup>`).join('');
-  $('#time-estimator').innerHTML = `<section class="time-card"><span class="eyebrow">TEMPO DO ESTUDANTE</span><h3>Estimativa EIA + ELA</h3><p class="time-intro">Comece pelo formato escolhido. Acrescente leituras, exercícios, encontros ou outras partes que também ocuparão o tempo do estudante.</p><div class="time-fields">${estimate.fields.map((field) => `<label>${escapeHtml(field.label)}<input type="number" min="0" step="1" data-time-field="${field.name}" value="${estimate.values[field.name]}"></label>`).join('')}</div><div class="time-base"><b>Formato escolhido</b><span>${formatHours(estimate.eia)} EIA + ${formatHours(estimate.ela)} ELA</span></div>${added.length ? `<div class="time-added">${added.map((item, index) => `<div><span><b>${escapeHtml(item.label)}</b><small>${formatHours(item.eia)} EIA + ${formatHours(item.ela)} ELA</small></span><button type="button" data-remove-component="${index}" aria-label="Remover ${escapeHtml(item.label)}">Remover</button></div>`).join('')}</div>` : ''}<details class="time-builder"><summary>Acrescentar outra parte da atividade</summary><label>Tipo de atividade<select id="time-component-select">${options}</select></label><div class="time-fields">${componentModel.fields.map((field) => `<label>${escapeHtml(field.label)}<input type="number" min="0" step="any" data-component-field="${field.name}" value="${field.defaultValue}"></label>`).join('')}</div><p>${escapeHtml(componentModel.note)}</p><button type="button" class="button secondary small" id="add-time-component">Acrescentar ao cálculo</button></details><div class="time-totals"><span><small>EIA</small><strong>${formatHours(eia)}</strong></span><i>+</i><span><small>ELA</small><strong>${formatHours(ela)}</strong></span><i>=</i><span class="total"><small>Total estimado</small><strong>${formatHours(eia + ela)}</strong></span></div><p>${escapeHtml(estimate.note)}</p><cite>${escapeHtml(estimate.source)}. Os coeficientes exibidos são os da adaptação brasileira registrada na planilha.</cite></section>`;
+  $('#time-estimator').innerHTML = `<section class="time-card"><span class="eyebrow">TEMPO DO ESTUDANTE</span><h3>Estimativa EIA + ELA</h3><p class="time-intro">Comece pelo formato escolhido. Acrescente leituras, exercícios, encontros ou outras partes que também ocuparão o tempo do estudante.</p><div class="time-fields">${estimate.fields.map((field) => `<label>${escapeHtml(field.label)}<input type="number" min="0" step="1" data-time-field="${field.name}" value="${estimate.values[field.name]}"></label>`).join('')}</div><div class="time-base"><b>Formato escolhido</b><span>${formatHours(estimate.eia)} EIA + ${formatHours(estimate.ela)} ELA</span></div>${added.length ? `<div class="time-added">${added.map((item, index) => `<div><span><b>${escapeHtml(item.label)}</b><small>${formatHours(item.eia)} EIA + ${formatHours(item.ela)} ELA</small></span><button type="button" data-remove-component="${index}" aria-label="Remover ${escapeHtml(item.label)}">Remover</button></div>`).join('')}</div>` : ''}<details class="time-builder"><summary>Acrescentar outra parte da atividade</summary><label>Tipo de atividade<select id="time-component-select">${options}</select></label><div class="time-fields">${componentModel.fields.map((field) => `<label>${escapeHtml(field.label)}<input type="number" min="0" step="any" data-component-field="${field.name}" value="${field.defaultValue}"></label>`).join('')}</div><p>${escapeHtml(componentModel.note)}</p><button type="button" class="button secondary small" id="add-time-component">Acrescentar ao cálculo</button></details><div class="time-totals"><span><small>EIA</small><strong>${formatHours(eia)}</strong></span><i>+</i><span><small>ELA</small><strong>${formatHours(ela)}</strong></span><i>=</i><span class="total"><small>Total estimado</small><strong>${formatHours(eia + ela)}</strong></span></div><div class="time-fit ${fit.status}"><b>${fit.status === 'over' ? 'Atenção à carga' : fit.status === 'within' ? 'Carga compatível' : 'Compare com o tempo disponível'}</b><span>${escapeHtml(fit.message)}</span></div><p>${escapeHtml(estimate.note)}</p><cite>${escapeHtml(estimate.source)}. Os coeficientes exibidos são os da adaptação brasileira registrada na planilha.</cite></section>`;
   document.querySelectorAll('[data-time-field]').forEach((field) => field.addEventListener('input', () => { timeDetails[formatId] ||= {}; timeDetails[formatId][field.dataset.timeField] = Number(field.value); renderTimeEstimator(); save(); }));
   $('#time-component-select').addEventListener('change', (event) => { selectedTimeComponent = event.target.value; renderTimeEstimator(); });
   $('#add-time-component').addEventListener('click', () => {
@@ -202,6 +215,7 @@ function previewPlainText() {
 form.addEventListener('input', (event) => {
   if (event.target.name === 'objective') updateObjective();
   if (event.target.name === 'stem') renderValidation();
+  if (event.target.name === 'duration' && step === 2) renderTimeEstimator();
   save();
 });
 form.querySelectorAll('[name="knowledge"]').forEach((control) => control.addEventListener('change', updateObjective));
