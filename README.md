@@ -27,7 +27,7 @@ Na filosofia, *élenchos* é o método socrático de examinar o que alguém pens
 
 - analisa processo cognitivo, tipo de conhecimento e evidência esperada;
 - aponta objetivos vagos ou pouco observáveis;
-- ordena dez formatos do artigo e explica cada recomendação;
+- ordena catorze formatos do artigo e explica cada recomendação;
 - registra a base científica e o nível de evidência de cada regra;
 - gera propostas diferentes para fórum, estudo de caso, discursiva, reflexão e questões objetivas;
 - produz feedback com meta, interpretação do raciocínio e próximo passo;
@@ -39,6 +39,7 @@ Na filosofia, *élenchos* é o método socrático de examinar o que alguém pens
 - apresenta campos próprios para cada um dos dez formatos, em vez de reutilizar um editor genérico;
 - estrutura papéis e réplicas no fórum socrático, razões na questão de dois níveis, critérios em rubricas e decisões em estudos de caso;
 - orienta quando Interlúdio ou Uhuu! é coerente com o momento e o tipo de atividade;
+- encaminha atividades discursivas e avaliação por pares ao aplicativo Rubricas INOVALAB, sem duplicar seu editor;
 - abre apenas a página oficial de cada projeto: nenhum conteúdo da atividade é transmitido automaticamente.
 
 ## Executar localmente
@@ -65,7 +66,7 @@ npm test
 
 ## Situação das integrações
 
-Esta versão estabelece o núcleo pedagógico e funcional. As integrações reais com ClassAuthor, ClassTilpass, ClassPuente, Interlúdio e Uhuu!, assim como as exportações GIFT, Moodle XML e H5P, ainda serão implementadas.
+Esta versão estabelece o núcleo pedagógico e funcional, já exporta Moodle XML e encaminha critérios ao Rubricas INOVALAB. Ainda serão implementadas as integrações reais com ClassAuthor, ClassTilpass, ClassPuente, Interlúdio e Uhuu!, assim como GIFT, H5P e SCORM.
 
 ## Autoria
 

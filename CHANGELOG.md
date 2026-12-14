@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## 0.11.0 — 14 de dezembro de 2026
+
+- conclusão da matriz principal de formatos descrita no artigo;
+- verdadeiro ou falso passa a exigir justificativa para reduzir o acerto ao acaso;
+- lacunas registram sinônimos e variantes aceitas;
+- associação e ordenação usam relações homogêneas e opções adicionais plausíveis;
+- palavras cruzadas são apresentadas como revisão de vocabulário, não como certificação;
+- editores e cálculos de tempo próprios para os quatro novos formatos.
+- integração contextual com o aplicativo Rubricas INOVALAB para discursivas e avaliação por pares.
+
 ## 0.10.0 — 14 de dezembro de 2026
 
 - implementação do sétimo passo do ciclo descrito no artigo: uso do resultado;

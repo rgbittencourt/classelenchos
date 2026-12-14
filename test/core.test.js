@@ -71,6 +71,13 @@ test('explica o uso pedagógico de Interlúdio e Uhuu sem confundi-los', () => {
   assert.match(getDestinationGuidance('Uhuu!', 'Assíncrono').note, /síncrono/);
 });
 
+test('encaminha critérios ao aplicativo Rubricas sem duplicar sua função', () => {
+  const guidance = getDestinationGuidance('Rubricas INOVALAB');
+  assert.equal(guidance.url, 'https://rubricas-inovalab.pages.dev/');
+  assert.match(guidance.note, /detalha níveis e descritores/);
+  assert.ok(rankFormats({ bloom: 'Criar' }).find((format) => format.id === 'discursive').tools.includes('Rubricas INOVALAB'));
+});
+
 test('calcula tempo total como soma de EIA e ELA', () => {
   const quiz = estimateActivityTime('retrieval', { items: 10, minutesPerItem: 2 });
   assert.equal(quiz.eia, 20 / 60);
@@ -150,6 +157,28 @@ test('gera plano formativo com evidência, ação e retomada', () => {
 test('distingue o uso diagnóstico do uso somativo', () => {
   assert.match(buildUsePlan({ purpose: 'Diagnóstica' }).decision, /Não transforme o diagnóstico em nota/);
   assert.match(buildUsePlan({ purpose: 'Somativa' }).decision, /certificação/);
+});
+
+test('inclui todos os formatos da matriz principal do artigo', () => {
+  const ids = rankFormats({ bloom: 'Entender' }).map((format) => format.id);
+  assert.ok(['true-false', 'fill-blanks', 'matching', 'crossword'].every((id) => ids.includes(id)));
+});
+
+test('oferece editores específicos para os novos formatos', () => {
+  assert.deepEqual(getFormatEditorModel('true-false').fields.map((field) => field.name), ['statement', 'expectedJudgment', 'requiredJustification']);
+  assert.ok(getFormatEditorModel('fill-blanks').fields.some((field) => field.name === 'acceptedAnswers'));
+  assert.ok(getFormatEditorModel('matching').fields.some((field) => field.name === 'matchingPairs'));
+  assert.ok(getFormatEditorModel('crossword').fields.some((field) => field.name === 'crosswordClues'));
+});
+
+test('estima o tempo dos novos formatos sem usar códigos técnicos', () => {
+  assert.equal(estimateActivityTime('true-false', { items: 4, minutesPerItem: 3 }).total, .4);
+  assert.equal(estimateActivityTime('crossword', { items: 10, minutesPerItem: 1 }).total, 20 / 60);
+});
+
+test('desaconselha palavras cruzadas para certificação', () => {
+  const crossword = rankFormats({ bloom: 'Lembrar', purpose: 'Somativa' }).find((format) => format.id === 'crossword');
+  assert.match(crossword.warning, /Não use este formato para certificar/);
 });
 
 function pickTime(value) {
